@@ -348,11 +348,14 @@ const faceCv=$('face'),fx=faceCv.getContext('2d');
 
 const modOf=n=>({...(localMod[key(n)]||{}),...(sharedMod[key(n)]||{})});
 const isOwner=n=>key(n)===OWNER;
+/* co-owners get the owner's tools and airstrike, never bans, account deletion or RetroBux control */
+const CO_OWNERS=['gabe1234'],usesTools=n=>isOwner(n)||CO_OWNERS.includes(key(n));
 /* donations from enough different accounts verify a player, unless the owner has removed it */
 const AUTO_DONORS=1500;let donorCache=null,donorAt=0;
 function donorsOf(n){if(!donorCache||Date.now()-donorAt>1000){const m=new Map();for(const x of ledger().dons){const k=key(x.to);if(!m.has(k))m.set(k,new Set);m.get(k).add(key(x.by))}donorCache=m;donorAt=Date.now()}return donorCache.get(key(n))?.size||0}
 const verified=n=>{if(isOwner(n))return true;const v=modOf(n).verified;return v===true||v!==false&&donorsOf(n)>=AUTO_DONORS};
 const canModerate=()=>!!session&&isOwner(session)&&(!db||canEdit);
+const canTools=()=>canModerate()||!!session&&!isOwner(session)&&usesTools(session);
 function setName(el,name){el.textContent=name;if(verified(name)){const i=new Image;i.src=BADGE;i.className='badge';i.alt=' (verified)';el.append(i)}}
 function allPlayers(){const m=new Map([[OWNER,OWNER]]);
  for(const k in accounts)m.set(k,accounts[k].name);
@@ -445,7 +448,7 @@ async function auth(signing){
 let viewing=null;
 function openProfile(n){viewing=n;$('perr').textContent='';drawProfile();$('profile').classList.remove('hide')}
 function drawProfile(){const m=modOf(viewing);setName($('pname'),viewing);
- $('pstatus').textContent=isOwner(viewing)?'Owner of RetroBlox':m.banned?'Banned':'Player';
+ $('pstatus').textContent=isOwner(viewing)?'Owner of RetroBlox':m.banned?'Banned':usesTools(viewing)?'Co-owner':'Player';
  $('ownerctl').classList.toggle('hide',!canModerate()||isOwner(viewing));
  $('pverify').textContent=verified(viewing)?'Remove Verification':'Give Verification';$('pban').textContent=m.banned?'Unban':'Ban';$('pdel').textContent='Delete Account';delete $('pdel').dataset.sure;delete $('ptake').dataset.sure;$('ptake').textContent='Take away';$('pbio').textContent=bioOf(viewing);$('pgive').classList.toggle('hide',!canModerate());if(canModerate())$('pstatus').textContent+=' - '+buxOf(viewing)+' RetroBux';$('pfriend').innerHTML='';$('pfriend').append(friendButton(viewing));const j=joinButton(viewing);if(j)$('pfriend').append(j)}
 async function moderate(patch){if(!canModerate()||!viewing||isOwner(viewing))return false;const k=key(viewing),next={...modOf(viewing),...patch};
@@ -626,10 +629,10 @@ let sharedTools={};
 async function saveTools(change){if(!db||!canModerate())return false;try{const next={...sharedTools};change(next);await db.doc('codes/tools').set({list:next});sharedTools=next;return true}catch(e){return false}}
 function allItems(){const m={},add=(src,toolsToo)=>{for(const[id,raw]of Object.entries(src||{})){const it=clean(raw);if(it&&(it.cat!=='tool'||(toolsToo&&isOwner(it.by)))&&/^[a-z0-9]{6,20}$/.test(id)&&!removed[id]&&!localMod[id]?.removed&&!blocked(it.by))m[id]=it}};
  const mine=!!session&&isOwner(session);add(BUILTIN.items,false);add(localItems,mine);for(const src of Object.values(sharedItems))add(src,false);add(sharedTools,true);return m}
-const equipped=(eq,who=session)=>{const m=allItems(),l=ledger();return CATS.map(c=>[eq?.[c],m[eq?.[c]]]).filter(([id,it],i)=>it&&it.cat===CATS[i]&&(it.cat==='tool'?isOwner(who||''):owns(who||'',id,it,l))).map(a=>a[1])};
+const equipped=(eq,who=session)=>{const m=allItems(),l=ledger();return CATS.map(c=>[eq?.[c],m[eq?.[c]]]).filter(([id,it],i)=>it&&it.cat===CATS[i]&&(it.cat==='tool'?usesTools(who||''):owns(who||'',id,it,l))).map(a=>a[1])};
 async function pushItems(change){if(!db||!uid)return false;try{const next={...(sharedItems[uid]||{})};change(next);await db.doc('items/'+uid).set({list:next});sharedItems[uid]=next;return true}catch(e){return false}}
 function drawCatalog(){showBux();const box=$('catalog');box.innerHTML='';const m=allItems();
- for(const cat of CATS){if(cat==='tool'&&!canModerate())continue;const h=document.createElement('b');h.textContent=cat[0].toUpperCase()+cat.slice(1);const row=document.createElement('div');row.className='row';row.style.margin='4px 0 10px';
+ for(const cat of CATS){if(cat==='tool'&&!canTools())continue;const h=document.createElement('b');h.textContent=cat[0].toUpperCase()+cat.slice(1);const row=document.createElement('div');row.className='row';row.style.margin='4px 0 10px';
   const list=[['',{name:'None',parts:[]}],...Object.entries(m).filter(([,i])=>i.cat===cat)];
   for(const[id,it]of list){const b=document.createElement('button');const mine=!id||!session||owns(session,id,it);b.textContent=!id?'None':it.name+' by '+it.by+(mine?'':it.price?' - Buy '+it.price+' RetroBux':' - Code only');b.classList.toggle('on',(av.equip[cat]||'')===id||(!id&&!m[av.equip[cat]]));b.onclick=()=>{if(!mine){if(!it.price)return $('shopmsg').textContent='Redeem a code to get this one.';if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to buy for '+it.price;return}return buy(id)}av.equip={...av.equip,[cat]:id};save();drawCatalog()};row.append(b)
    if(id&&session&&(key(it.by)===key(session)||canModerate())){const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','Delete '+it.name);x.onclick=()=>removeItem(id,x);row.append(x)}}
@@ -726,7 +729,7 @@ function updateOthers(dt){
   o.coil=['speed','grav','tool'].includes(q.co)?q.co:'';
   if(o.coil==='tool'){const a=Array.isArray(q.tl)?q.tl:[],n=(i,m)=>Math.max(-m,Math.min(m,Number(a[i])||0));o.hand={c:/^#[0-9a-f]{6}$/i.test(a[0])?a[0]:'',p:[1,2,3].map(i=>n(i,6)),r:[4,5,6].map(i=>n(i,360)),hidden:a[7]===1}}
   if(o.sw!==undefined&&q.sw!==o.sw)o.swingT=.4;o.sw=q.sw;
-  if(isOwner(q.n)&&Array.isArray(q.pj)){const seen=o.seenShots||(o.seenShots=new Set);for(const d of q.pj.slice(0,8))if(Array.isArray(d)&&!seen.has(d[1])){seen.add(d[1]);addShot(d,false)}};o.swing=num(q.s,-2,2,0);o.jump=!!q.j;o.dead=!!q.d;
+  if(usesTools(q.n)&&Array.isArray(q.pj)){const seen=o.seenShots||(o.seenShots=new Set);for(const d of q.pj.slice(0,8))if(Array.isArray(d)&&!seen.has(d[1])){seen.add(d[1]);addShot(d,false)}};o.swing=num(q.s,-2,2,0);o.jump=!!q.j;o.dead=!!q.d;
   o.sit=false;if(Array.isArray(q.dr)&&q.dr.every(Number.isFinite)){const c=G.cars?.[q.dr[0]];if(c&&G.car!==c){o.sit=true;const far=c.remote<=clock,k2=far?1:k;c.remote=clock+1;[c.x,c.y,c.z]=[c.x,c.y,c.z].map((v,i)=>v+(Math.max(-600,Math.min(600,q.dr[i+1]))-v)*k2);c.h+=Math.atan2(Math.sin(q.dr[4]-c.h),Math.cos(q.dr[4]-c.h))*k2;c.v=0;placeCar(c)}}
   if(q.m&&q.m.i!==o.seq){o.seq=q.m.i;o.say=String(q.m.t).slice(0,80);o.bubble=6;chat(q.n,o.say);o.sig=''}
   if(o.bubble>0&&(o.bubble-=dt)<=0)o.sig='';
@@ -1299,9 +1302,9 @@ function board(){const b=$('board');b.innerHTML='';
 function play(kind,tryTool){
  const made=kind==='test'?cleanGame({...draftGame,by:session}):allGames()[kind],custom=!!made;if(!custom&&kind!=='obby'&&kind!=='donate')kind='base';
  const W=custom?made.parts.map(q=>({...q,axes:axesOf(q),reach:Math.hypot(...q.d)/2})):world(kind);
- G={kind,custom,W,check:null,boost:0,coil:tryTool?'tool':'',tool:canModerate()&&(tryTool||equipped(av.equip).find(i=>i.cat==='tool'))||null,swings:0,shots:[],sent:[],p:spawn(),yaw:Math.PI,pitch:.35,dist:18,wins:0,falls:0,bubbleT:0};
+ G={kind,custom,W,check:null,boost:0,coil:tryTool?'tool':'',tool:canTools()&&(tryTool||equipped(av.equip).find(i=>i.cat==='tool'))||null,swings:0,shots:[],sent:[],p:spawn(),yaw:Math.PI,pitch:.35,dist:18,wins:0,falls:0,bubbleT:0};
  $('menu').classList.add('hide');$('client').classList.remove('hide');$('chat').innerHTML='';$('msg').textContent='';$('bubble').classList.add('hide');
- G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();startScripts();startCars();G.p=spawnAt();$('strike').classList.toggle('hide',!isOwner(session));setAir(false);setName($('tname'),session);board();drawCoils();faceDirty=true;
+ G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();startScripts();startCars();G.p=spawnAt();$('strike').classList.toggle('hide',!canTools());setAir(false);setName($('tname'),session);board();drawCoils();faceDirty=true;
  if(kind!=='test'&&!tryTool)joinPlace(kind);announce();syncTool();
  chat('','Welcome to RetroBlox, '+session+'!');chat('','Stick or WASD to move. Jump or Space. Drag to turn the camera.');
 }
@@ -1337,7 +1340,7 @@ $('jump').onpointerup=$('jump').onpointercancel=()=>jumpHeld=false;
 let cam=null;const vc=$('view');
 /* ---------- owner airstrike: look straight down on the whole map, tap to fire ---------- */
 const TANF=Math.tan(1.15/2);
-function setAir(on){if(!G)return;G.air=on&&isOwner(session);cam=null;sid=null;stick={x:0,y:0};$('knob').style.transform='';jumpHeld=false;
+function setAir(on){if(!G)return;G.air=on&&canTools();cam=null;sid=null;stick={x:0,y:0};$('knob').style.transform='';jumpHeld=false;
  $('strike').textContent=G.air?'Close map':'Airstrike Gun';$('airhint').classList.toggle('hide',!G.air);for(const id of['stick','jump'])$(id).classList.toggle('hide',G.air);
  $('use').classList.toggle('hide',G.air||!(G.coil==='tool'&&G.tool))}
 $('strike').onclick=()=>{if(!G)return;setAir(!G.air);$('strike').blur()};
@@ -1603,7 +1606,7 @@ function addShot(d,mine){if(!Array.isArray(d)||!['b','s','m'].includes(d[0])||![
  const[kind,,x,y,z,dx,dz]=d,speed=Math.max(20,Math.min(300,d[7])),size=Math.max(.2,Math.min(4,d[8])),who=okName(d[9])?d[9]:'';
  G.shots.push({kind,mine,who,x,y,z,from:[x,y,z],to:[x+dx*30,y-3.4,z+dz*30],dx,dz,speed,size,t:0,boom:-1})}
 const whereIs=name=>{if(key(name)===key(session))return G.p.dead?null:[G.p.x,G.p.y,G.p.z];for(const o of others.values())if(o.name===name&&!o.dead)return[o.x,o.y,o.z];return null};
-function hitBy(by){die();chat('','The owner\'s '+by+' got you!')}
+function hitBy(by){die();chat('','An admin '+by+' got you!')}
 const solidAt=(x,y,z)=>G.custom?G.W.some(q=>{if(q.hidden||q.ghost)return false;const u=axesOf(q),o=add3([x,y,z],q.p,-1);return[0,1,2].every(k=>Math.abs(dot(o,u[k]))<q.d[k]/2)}):G.W.some(b=>Math.abs(x-b.x)<b.sx/2&&Math.abs(y-b.y)<b.sy/2&&Math.abs(z-b.z)<b.sz/2);
 function shotsTick(dt){const p=G.p,canHit=a=>!a.mine&&!isOwner(session)&&!p.dead;
  G.shots=G.shots.filter(a=>{a.t+=dt;
