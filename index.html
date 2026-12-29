@@ -212,6 +212,8 @@ main{padding-bottom:60px}
 #sprops.off{opacity:.4;pointer-events:none}
 #use{position:absolute;right:30px;bottom:124px;width:68px;height:68px;border-radius:50%;opacity:.85;touch-action:none;font-weight:bold}
 #drive{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:5;font-size:16px;padding:10px 22px}
+#strike{background:#c4281c;color:#fff}
+#airhint{position:absolute;left:50%;transform:translateX(-50%);bottom:80px;width:max-content;max-width:90%;text-align:center;background:rgba(0,0,0,.7);color:#fff;font-weight:bold;padding:8px 14px;border-radius:6px;pointer-events:none}
 #codeed{position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:10px}
 #codeed .box{width:min(420px,100%);max-height:100%;overflow:auto}
 #codeed .row button{padding:4px 8px}
@@ -237,7 +239,7 @@ main{padding-bottom:60px}
  <p class="err" id="codeerr" role="status"></p><div class="row"><button class="go" id="codesave">Save</button><button id="codecancel">Cancel</button><button type="button" id="codemode">Type it instead</button></div></div></div></div>
 <div id="client" class="hide">
  <canvas id="view"></canvas>
- <div id="topbar"><button id="exit">Exit</button><button id="reset">Reset</button><button data-coil="speed">Speed Coil</button><button data-coil="grav">Gravity Coil</button><button data-coil="tool">Tool</button></div>
+ <div id="topbar"><button id="exit">Exit</button><button id="reset">Reset</button><button data-coil="speed">Speed Coil</button><button data-coil="grav">Gravity Coil</button><button data-coil="tool">Tool</button><button id="strike" class="hide">Airstrike Gun</button></div>
  <div id="chat"></div><div id="board"></div>
  <div id="tag"><span id="bubble" class="hide"></span><br><span id="tname"></span></div>
  <button id="standbtn" class="go hide"></button>
@@ -247,7 +249,7 @@ main{padding-bottom:60px}
    <div class="row" style="margin-top:8px"><input type="text" id="pdmsg" maxlength="40" placeholder="Stand text" aria-label="Stand text" style="flex:1;min-width:0;font-size:16px"><button id="pdsavemsg">Save</button></div>
    <button id="pdunclaim" style="margin-top:8px">Unclaim stand</button></div>
   <p class="note" id="pdnote" role="status" style="margin:6px 0"></p><button id="pdclose">Close</button></div></div></div>
- <div id="hp"><i></i></div><div id="online"></div><div id="msg"></div>
+ <div id="airhint" class="hide">Tap anywhere on the map to fire a missile</div><div id="hp"><i></i></div><div id="online"></div><div id="msg"></div>
  <div id="stick"><div id="knob"></div></div><button id="jump">Jump</button><button id="use" class="hide">Use</button><button id="drive" class="go hide">Drive</button>
  <form id="sayform"><input type="text" id="say" maxlength="80" placeholder="Chat here (press /)" autocomplete="off"></form>
 </div>
@@ -1299,7 +1301,7 @@ function play(kind,tryTool){
  const W=custom?made.parts.map(q=>({...q,axes:axesOf(q),reach:Math.hypot(...q.d)/2})):world(kind);
  G={kind,custom,W,check:null,boost:0,coil:tryTool?'tool':'',tool:canModerate()&&(tryTool||equipped(av.equip).find(i=>i.cat==='tool'))||null,swings:0,shots:[],sent:[],p:spawn(),yaw:Math.PI,pitch:.35,dist:18,wins:0,falls:0,bubbleT:0};
  $('menu').classList.add('hide');$('client').classList.remove('hide');$('chat').innerHTML='';$('msg').textContent='';$('bubble').classList.add('hide');
- G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();startScripts();startCars();G.p=spawnAt();setName($('tname'),session);board();drawCoils();faceDirty=true;
+ G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();startScripts();startCars();G.p=spawnAt();$('strike').classList.toggle('hide',!isOwner(session));setAir(false);setName($('tname'),session);board();drawCoils();faceDirty=true;
  if(kind!=='test'&&!tryTool)joinPlace(kind);announce();syncTool();
  chat('','Welcome to RetroBlox, '+session+'!');chat('','Stick or WASD to move. Jump or Space. Drag to turn the camera.');
 }
@@ -1308,7 +1310,7 @@ document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>play(b.dataset
 function drawCoils(){for(const b of document.querySelectorAll('[data-coil]')){b.classList.toggle('hide',b.dataset.coil==='tool'?!G?.tool:G?.kind==='obby');const on=G?.coil===b.dataset.coil;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
 for(const b of document.querySelectorAll('[data-coil]'))b.onclick=()=>{if(!G)return;G.coil=G.coil===b.dataset.coil?'':b.dataset.coil;drawCoils();syncTool();b.blur()};
 /* holding or putting away a tool restarts its script */
-function syncTool(){const on=G.coil==='tool'&&!!G.tool;$('use').classList.toggle('hide',!on);
+function syncTool(){const on=G.coil==='tool'&&!!G.tool;$('use').classList.toggle('hide',!on||!!G.air);
  G.threads=G.threads.filter(t=>!t.tool);G.hand={c:'',p:[0,0,0],r:[0,0,0],hidden:false};G.swingT=0;G.dashT=0;
  G.prog=on&&G.tool.code?compile(G.tool.code,true).on:null;
  if(G.prog?.equip.length)G.threads.push({...newThread(G.hand,G.prog.equip),tool:true})}
@@ -1333,7 +1335,31 @@ st.onpointerup=st.onpointercancel=()=>{sid=null;stick={x:0,y:0};$('knob').style.
 $('jump').onpointerdown=e=>{e.preventDefault();$('jump').setPointerCapture(e.pointerId);jumpHeld=true};
 $('jump').onpointerup=$('jump').onpointercancel=()=>jumpHeld=false;
 let cam=null;const vc=$('view');
-vc.onpointerdown=e=>{cam={id:e.pointerId,x:e.clientX,y:e.clientY};vc.setPointerCapture(e.pointerId);$('say').blur()};
+/* ---------- owner airstrike: look straight down on the whole map, tap to fire ---------- */
+const TANF=Math.tan(1.15/2);
+function setAir(on){if(!G)return;G.air=on&&isOwner(session);cam=null;sid=null;stick={x:0,y:0};$('knob').style.transform='';jumpHeld=false;
+ $('strike').textContent=G.air?'Close map':'Airstrike Gun';$('airhint').classList.toggle('hide',!G.air);for(const id of['stick','jump'])$(id).classList.toggle('hide',G.air);
+ $('use').classList.toggle('hide',G.air||!(G.coil==='tool'&&G.tool))}
+$('strike').onclick=()=>{if(!G)return;setAir(!G.air);$('strike').blur()};
+function mapBounds(){let x0=G.p.x,x1=G.p.x,z0=G.p.z,z1=G.p.z,y1=G.p.y+6;
+ const add=(x,y,z,rx,ry,rz)=>{x0=Math.min(x0,x-rx);x1=Math.max(x1,x+rx);z0=Math.min(z0,z-rz);z1=Math.max(z1,z+rz);y1=Math.max(y1,y+ry)};
+ for(const q of G.W){if(q.hidden)continue;if(G.custom){const u=axesOf(q),e=[0,1,2].map(k=>[0,1,2].reduce((v,i)=>v+Math.abs(u[i][k])*q.d[i]/2,0));add(q.p[0],q.p[1],q.p[2],...e)}else add(q.x,q.y,q.z,q.sx/2,q.sy/2,q.sz/2)}
+ for(const o of others.values())add(o.x,o.y,o.z,2,6,2);
+ return{x:(x0+x1)/2,z:(z0+z1)/2,hx:(x1-x0)/2,hz:(z1-z0)/2,top:y1}}
+function airCam(){const b=mapBounds(),asp=(vc.clientWidth||1)/(vc.clientHeight||1),h=Math.max(40,Math.min(800,Math.max(b.hz/TANF,b.hx/(TANF*asp))*1.08));
+ return{eye:[b.x,b.top+h,b.z+h*.002],at:[b.x,b.top,b.z]}}
+/* where a tap on the screen lands in the world */
+function airAim(clientX,clientY){const r=vc.getBoundingClientRect(),nx=(clientX-r.left)/r.width*2-1,ny=1-(clientY-r.top)/r.height*2,{eye,at}=airCam();
+ const unit=v=>{const l=Math.hypot(...v);return v.map(q=>q/l)},back=unit(add3(eye,at,-1)),right=unit([back[2],0,-back[0]]),up=[back[1]*right[2]-back[2]*right[1],back[2]*right[0]-back[0]*right[2],back[0]*right[1]-back[1]*right[0]];
+ const dir=unit([0,1,2].map(i=>-back[i]+right[i]*nx*TANF*(r.width/r.height)+up[i]*ny*TANF));
+ let best=null;
+ if(G.custom){const h=castSolid(eye,dir);if(h)best=h.t}
+ else for(const b of G.W){let lo=0,hi=1e9;const c=[b.x,b.y,b.z],d=[b.sx,b.sy,b.sz];for(let i=0;i<3;i++){const inv=1/(dir[i]||1e-9);let a=(c[i]-d[i]/2-eye[i])*inv,z=(c[i]+d[i]/2-eye[i])*inv;if(a>z)[a,z]=[z,a];lo=Math.max(lo,a);hi=Math.min(hi,z)}if(lo<=hi&&(best===null||lo<best))best=lo}
+ if(best===null)best=-eye[1]/(dir[1]||-1e-9);
+ return add3(eye,dir,best)}
+function fireMissile(clientX,clientY){const now=performance.now();if(now-(G.missileAt||0)<500)return;G.missileAt=now;const[x,y,z]=airAim(clientX,clientY);
+ launch(['m',Date.now()+'-'+(++shotNo),+x.toFixed(2),+y.toFixed(2),+z.toFixed(2),0,0,0,1,''])}
+vc.onpointerdown=e=>{if(G?.air){e.preventDefault();fireMissile(e.clientX,e.clientY);return}cam={id:e.pointerId,x:e.clientX,y:e.clientY};vc.setPointerCapture(e.pointerId);$('say').blur()};
 vc.onpointermove=e=>{if(cam&&e.pointerId===cam.id){G.yaw-=(e.clientX-cam.x)*.008;G.pitch=Math.max(-.1,Math.min(1.4,G.pitch+(e.clientY-cam.y)*.006));cam.x=e.clientX;cam.y=e.clientY}};
 vc.onpointerup=vc.onpointercancel=()=>cam=null;
 const zoom=d=>G.dist=Math.max(8,Math.min(50,G.dist+d));
@@ -1352,6 +1378,7 @@ function step(dt){
  let mx=stick.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
  let mz=-stick.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
  const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
+ if(G.air){mx=mz=0;jumpHeld=false;keys.Space=false}
  const fwd=[-Math.sin(G.yaw),-Math.cos(G.yaw)],right=[Math.cos(G.yaw),-Math.sin(G.yaw)];
  G.boost=Math.max(0,(G.boost||0)-dt);const sp=G.spdT>0?G.spd:G.boost?32:G.coil==='speed'?28:16,moving=l>.08;let dx=(fwd[0]*mz+right[0]*mx)*sp,dz=(fwd[1]*mz+right[1]*mx)*sp;
  
@@ -1384,7 +1411,8 @@ function frame(t){
   step(dt);updateOthers(dt);showDrive();sendMe(t);net();pdTick(dt);const p=G.p,at=[p.x,p.y+4,p.z];
   const eye=[at[0]+Math.sin(G.yaw)*Math.cos(G.pitch)*G.dist,at[1]+Math.sin(G.pitch)*G.dist,at[2]+Math.cos(G.yaw)*Math.cos(G.pitch)*G.dist];
   if(G.custom){const dir=add3(eye,at,-1);let near=1;for(const q of G.W){if(q.hidden||q.ghost||q.car)continue;const k=rayPart(at,dir,q);if(k>0&&k<near)near=k}if(near<1){const k=Math.max(.12,near-.04);for(let i=0;i<3;i++)eye[i]=at[i]+dir[i]*k}}
-  if(view.begin(eye,at)){
+  const top=G.air?airCam():null;
+  if(view.begin(top?top.eye:eye,top?top.at:at)){
    for(const b of G.W)if(b.hidden)continue;else if(G.custom)view.part(b);else view.draw(view.box,mul(T(b.x,b.y,b.z),S(b.sx,b.sy,b.sz)),b.rgb,2);
    if(p.dead)view.debris(p.deb);else view.character(mul(T(p.x,p.y,p.z),RY(p.face)),{coil:G.coil,tool:G.tool,hand:G.hand,sw:G.swingT>0?1-G.swingT/.4:0,swing:p.swing,jump:!p.ground&&Math.abs(p.vy)>4,sit:!!G.car});
    for(const o of others.values()){if(!o.dead)view.character(mul(T(o.x,o.y,o.z),RY(o.f)),{coil:o.coil,tool:o.look.items.find(i=>i.cat==='tool'),hand:o.hand,sw:o.swingT>0?1-o.swingT/.4:0,swing:o.swing,jump:o.jump,sit:o.sit},o.look);
@@ -1561,7 +1589,7 @@ $('codemode').onclick=()=>{const typing=$('codetext').classList.toggle('hide')==
 /* the code window in Studio */
 function codeCheck(){const r=compile($('codetext').value,codeTool);$('codeerr').textContent=r.error||'';return !r.error}
 /* bombs and bullets. Only the owner's tool makes them; every player works out for themselves whether they were hit */
-const BOMB_TIME=1.2,BLAST=8,BLAST_TIME=.45;
+const BOMB_TIME=1.2,BLAST=8,BLAST_TIME=.45,STRIKE_TIME=1.3,STRIKE_HIGH=140,STRIKE_BLAST=12,STRIKE_BOOM=.8;
 let shotNo=0;
 function shotFrom(){const p=G.p;p.face=G.yaw+Math.PI;return{x:+p.x.toFixed(2),y:+(p.y+3.4).toFixed(2),z:+p.z.toFixed(2),dx:+Math.sin(p.face).toFixed(3),dz:+Math.cos(p.face).toFixed(3)}}
 function launch(data){G.sent.push({data,born:performance.now()});G.sent=G.sent.slice(-8);sentAt=0;addShot(data,true)}
@@ -1571,7 +1599,7 @@ function throwBomb(){const now=performance.now();if(now-(G.bombAt||0)<600)return
 function fireShot(speed,size){const now=performance.now();if(now-(G.shotAt||0)<90)return;G.shotAt=now;const f=shotFrom();
  launch(['s',Date.now()+'-'+(++shotNo),+(f.x+f.dx*2.5).toFixed(2),f.y,+(f.z+f.dz*2.5).toFixed(2),f.dx,f.dz,speed,size,''])}
 /* numbers from another player are checked before use */
-function addShot(d,mine){if(!Array.isArray(d)||!['b','s'].includes(d[0])||![2,3,4,5,6,7,8].every(i=>Number.isFinite(d[i]))||G.shots.length>=30)return;
+function addShot(d,mine){if(!Array.isArray(d)||!['b','s','m'].includes(d[0])||![2,3,4,5,6,7,8].every(i=>Number.isFinite(d[i]))||G.shots.length>=30)return;
  const[kind,,x,y,z,dx,dz]=d,speed=Math.max(20,Math.min(300,d[7])),size=Math.max(.2,Math.min(4,d[8])),who=okName(d[9])?d[9]:'';
  G.shots.push({kind,mine,who,x,y,z,from:[x,y,z],to:[x+dx*30,y-3.4,z+dz*30],dx,dz,speed,size,t:0,boom:-1})}
 const whereIs=name=>{if(key(name)===key(session))return G.p.dead?null:[G.p.x,G.p.y,G.p.z];for(const o of others.values())if(o.name===name&&!o.dead)return[o.x,o.y,o.z];return null};
@@ -1583,13 +1611,23 @@ function shotsTick(dt){const p=G.p,canHit=a=>!a.mine&&!isOwner(session)&&!p.dead
      if(solidAt(a.x,a.y,a.z))return false;
      if(canHit(a)&&Math.hypot(a.x-p.x,a.z-p.z)<1.4+a.size/2&&a.y>p.y-.5&&a.y<p.y+5.5){hitBy('bullet');return false}}
    return a.t<2}
+  if(a.kind==='m'){if(a.boom<0){const k=Math.min(1,a.t/STRIKE_TIME);a.x=a.from[0];a.z=a.from[2];a.y=a.from[1]+STRIKE_HIGH*(1-k*k);
+     if(k>=1){a.boom=0;if(canHit(a)&&Math.hypot(a.x-p.x,a.y-(p.y+2),a.z-p.z)<STRIKE_BLAST)hitBy('airstrike')}
+     return true}
+   return(a.boom+=dt)<STRIKE_BOOM}
   if(a.boom<0){const at=a.who&&whereIs(a.who);if(at)a.to=at;const k=Math.min(1,a.t/BOMB_TIME),end=[a.to[0],a.to[1]+1,a.to[2]];
    [a.x,a.y,a.z]=a.from.map((v,i)=>v+(end[i]-v)*k);a.y+=40*k*(1-k);
    if(k>=1){a.boom=0;if(canHit(a)&&Math.hypot(a.x-p.x,a.y-(p.y+2),a.z-p.z)<BLAST)hitBy('bomb')}
    return true}
   return(a.boom+=dt)<BLAST_TIME})}
+function drawMissile(a){const box=(x,y,z,w,h,d,c)=>view.draw(view.box,mul(T(x,y,z),S(w,h,d)),rgb(c),0);
+ if(a.boom<0){const[x,y,z]=a.from,blink=Math.floor(a.t*10)%2?'#ff2a1a':'#f5cd30';
+  for(const[dx,dz,w,d]of[[0,-4.5,10,1.1],[0,4.5,10,1.1],[-4.5,0,1.1,7.9],[4.5,0,1.1,7.9]])box(x+dx,y+.15,z+dz,w,.2,d,blink);
+  box(a.x,a.y+6,a.z,3.2,10,3.2,'#6d7b85');view.ball(a.x,a.y+1,a.z,2.1,'#c4281c');box(a.x,a.y+10,a.z,7.5,2.4,.7,'#c4281c');box(a.x,a.y+10,a.z,.7,2.4,7.5,'#c4281c');
+  for(let i=0;i<4;i++)view.ball(a.x,a.y+12.5+i*3,a.z,1.9-i*.35,i%2?'#f5cd30':'#da8541',.9-i*.18);return}
+ const k=a.boom/STRIKE_BOOM,y=a.from[1];view.ball(a.x,y,a.z,STRIKE_BLAST*(.3+.7*k),'#da8541',.8*(1-k));view.ball(a.x,y,a.z,STRIKE_BLAST*.55*(1-k)+.5,'#f5cd30',.9*(1-k));view.ball(a.x,y+k*9,a.z,2+k*4,'#555555',.6*(1-k))}
 function drawShots(){for(const a of G.shots){
-  if(a.kind==='s')view.ball(a.x,a.y,a.z,a.size/2,'#f5cd30');
+  if(a.kind==='m')drawMissile(a);else if(a.kind==='s')view.ball(a.x,a.y,a.z,a.size/2,'#f5cd30');
   else if(a.boom<0){view.ball(a.x,a.y,a.z,a.size/2,'#1b2a35');view.ball(a.x,a.y+a.size*.55,a.z,.22,Math.floor(a.t*12)%2?'#f5cd30':'#c4281c')}
   else{const k=a.boom/BLAST_TIME;view.ball(a.x,a.y,a.z,BLAST*(.35+.65*k),'#da8541',.75*(1-k));view.ball(a.x,a.y,a.z,BLAST*.5*(1-k)+.5,'#f5cd30',.85*(1-k))}}}
 
