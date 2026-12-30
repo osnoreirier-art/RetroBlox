@@ -1,13 +1,25 @@
-name: Build APK
+name: Build apps
 on:
   push:
     branches: [main]
-    paths: [index.html, "android/**", .github/workflows/apk.yml]
+    paths: [index.html, "android/**", "windows/**", .github/workflows/apk.yml]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /out:RetroBlox.exe /win32icon:windows\icon.ico /resource:index.html,index.html windows\RetroBlox.cs
+        shell: cmd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: RetroBlox.exe
+          if-no-files-found: error
   apk:
+    needs: windows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,10 +27,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
       - run: sh android/build.sh
         env:
           VERSION: ${{ github.run_number }}
-      - run: gh release create "apk-$GITHUB_RUN_NUMBER" RetroBlox.apk --title "RetroBlox app $GITHUB_RUN_NUMBER" --notes "Download RetroBlox.apk on an Android phone. If an older copy is installed, remove it first (your account is saved online)." --latest
+      - run: gh release create "apk-$GITHUB_RUN_NUMBER" RetroBlox.apk RetroBlox.exe --title "RetroBlox app $GITHUB_RUN_NUMBER" --notes "Download RetroBlox.apk on an Android phone. If an older copy is installed, remove it first (your account is saved online)." --latest
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Post to Discord
@@ -26,4 +41,11 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
           if [ -z "$DISCORD_WEBHOOK" ]; then echo "No DISCORD_WEBHOOK secret, skipping."; exit 0; fi
-          curl --fail-with-body -sS -F 'payload_json={"content":"Android download:"}' -F "files[0]=@RetroBlox.apk" "$DISCORD_WEBHOOK"
+          post() { curl --fail-with-body -sS -F "payload_json={\"content\":\"$1\"}" ${2:+-F "files[0]=@$2"} "$DISCORD_WEBHOOK"; echo; sleep 1; }
+          post "Android download:" RetroBlox.apk
+          post "Windows Download:" RetroBlox.exe
+          if curl -sf -o /dev/null https://osnoreirier-art.github.io/RetroBlox/; then
+            post "IOS download: <https://osnoreirier-art.github.io/RetroBlox/>\\nOpen it in Safari, tap Share, then Add to Home Screen."
+          else
+            echo "GitHub Pages is off, so no iOS link was posted."
+          fi
