@@ -44,8 +44,3 @@ jobs:
           post() { curl --fail-with-body -sS -F "payload_json={\"content\":\"$1\"}" ${2:+-F "files[0]=@$2"} "$DISCORD_WEBHOOK"; echo; sleep 1; }
           post "Android download:" RetroBlox.apk
           post "Windows Download:" RetroBlox.exe
-          if curl -sf -o /dev/null https://osnoreirier-art.github.io/RetroBlox/; then
-            post "IOS download: <https://osnoreirier-art.github.io/RetroBlox/>\\nOpen it in Safari, tap Share, then Add to Home Screen."
-          else
-            echo "GitHub Pages is off, so no iOS link was posted."
-          fi
