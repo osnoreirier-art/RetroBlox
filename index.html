@@ -214,6 +214,14 @@ main{padding-bottom:60px}
 #drive{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:5;font-size:16px;padding:10px 22px}
 #strike{background:#c4281c;color:#fff}
 #airhint{position:absolute;left:50%;transform:translateX(-50%);bottom:80px;width:max-content;max-width:90%;text-align:center;background:rgba(0,0,0,.7);color:#fff;font-weight:bold;padding:8px 14px;border-radius:6px;pointer-events:none}
+#talk{position:absolute;left:50%;transform:translateX(-50%);bottom:200px;z-index:5;font-size:16px;padding:10px 26px}
+#dlg{position:absolute;left:8px;right:8px;bottom:176px;z-index:6;background:#fff;border:3px solid #222;border-radius:8px;padding:10px;max-width:420px;margin:auto}
+#dlg p{margin:6px 0 8px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+#hurt{position:absolute;inset:0;background:#d00;opacity:0;pointer-events:none;transition:opacity .15s}
+#snpc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 6px}
+#snpc.hide{display:none}
+#snpc input,#snpc select,#snpc textarea{font-size:16px;padding:3px}
+#snpc textarea{width:100%;height:52px;user-select:text;-webkit-user-select:text}
 #codeed{position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:10px}
 #codeed .box{width:min(420px,100%);max-height:100%;overflow:auto}
 #codeed .row button{padding:4px 8px}
@@ -228,10 +236,10 @@ main{padding-bottom:60px}
 </style>
 <div id="studio" class="hide">
  <div class="bar"><button id="sexit">Exit</button><input type="text" id="gname" maxlength="24" aria-label="Game name"><button id="stest">Test</button><button class="go" id="spub">Publish</button></div>
- <div class="bar wrapbar"><button data-tool="move">Move</button><button data-tool="scale">Scale</button><button data-tool="rotate">Rotate</button><button data-add="box">+ Block</button><button data-add="ball">+ Ball</button><button data-add="tube">+ Cylinder</button><button data-add="wedge">+ Wedge</button><button id="scar">+ Car</button><button id="sundo">Undo</button><button id="snew">New</button></div>
+ <div class="bar wrapbar"><button data-tool="move">Move</button><button data-tool="scale">Scale</button><button data-tool="rotate">Rotate</button><button data-add="box">+ Block</button><button data-add="ball">+ Ball</button><button data-add="tube">+ Cylinder</button><button data-add="wedge">+ Wedge</button><button id="scar">+ Car</button><button id="snpcadd">+ NPC</button><button id="sundo">Undo</button><button id="snew">New</button></div>
  <div id="sarea"><canvas id="scv"></canvas><svg id="gizmo"></svg></div>
  <div id="smsg" role="status"></div>
- <div id="sprops"><div class="bar"><button id="scode" class="go">&lt;/&gt; Code this part</button></div><div class="bar" id="spal"><input type="color" id="scolor" aria-label="Any color"></div>
+ <div id="sprops"><div id="snpc" class="hide"><input type="text" id="nname" maxlength="16" aria-label="NPC name" style="width:110px"><select id="njob" aria-label="NPC job"><option value="talk">Dialogue NPC</option><option value="monster">Monster</option></select><select id="nanim" aria-label="Animation"><option value="stand">Stand still</option><option value="walk">Walk</option><option value="run">Run</option></select><label id="ndmgrow">Damage <input type="number" id="ndmg" min="1" max="100" inputmode="numeric" style="width:60px"></label><textarea id="ntext" maxlength="300" aria-label="Dialogue" placeholder="What they say. Put each line on its own row."></textarea></div><div class="bar"><button id="scode" class="go">&lt;/&gt; Code this part</button></div><div class="bar" id="spal"><input type="color" id="scolor" aria-label="Any color"></div>
   <div class="bar"><button id="sdup">Duplicate</button><button id="sdel">Delete</button><label for="skind">Type</label><select id="skind"><option value="">Normal</option><option value="spawn">Spawn</option><option value="kill">Kill brick</option><option value="win">Finish</option><option value="check">Checkpoint</option><option value="bounce">Bounce pad</option><option value="speed">Speed pad</option><option value="seat">Driver seat</option><option value="car">Car part</option></select><span id="sspeedrow" class="hide"><label for="sspeed">Top speed</label> <input type="number" id="sspeed" min="10" max="80" step="5" inputmode="numeric" style="width:64px"></span></div></div>
 </div>
 <div id="codeed" class="hide" role="dialog" aria-label="Part code"><div class="box"><h2 id="codetitle">Code for this part</h2><div>
@@ -249,7 +257,7 @@ main{padding-bottom:60px}
    <div class="row" style="margin-top:8px"><input type="text" id="pdmsg" maxlength="40" placeholder="Stand text" aria-label="Stand text" style="flex:1;min-width:0;font-size:16px"><button id="pdsavemsg">Save</button></div>
    <button id="pdunclaim" style="margin-top:8px">Unclaim stand</button></div>
   <p class="note" id="pdnote" role="status" style="margin:6px 0"></p><button id="pdclose">Close</button></div></div></div>
- <div id="airhint" class="hide">Tap anywhere on the map to fire a missile</div><div id="hp"><i></i></div><div id="online"></div><div id="msg"></div>
+ <button id="talk" class="go hide">Talk</button><div id="dlg" class="hide"><b id="dlgname"></b><p id="dlgtext"></p><button class="go" id="dlgnext">Next</button></div><div id="hurt"></div><div id="airhint" class="hide">Tap anywhere on the map to fire a missile</div><div id="hp"><i></i></div><div id="online"></div><div id="msg"></div>
  <div id="stick"><div id="knob"></div></div><button id="jump">Jump</button><button id="use" class="hide">Use</button><button id="drive" class="go hide">Drive</button>
  <form id="sayform"><input type="text" id="say" maxlength="80" placeholder="Chat here (press /)" autocomplete="off"></form>
 </div>
@@ -567,6 +575,7 @@ function renderer(cv){
    /* holding a coil: right arm straight out, coil wrapped around it */
    if(pose.sit){ang['Left Leg']=ang['Right Leg']=-Math.PI/2;ang['Left Arm']=ang['Right Arm']=-Math.PI/3}
    if(pose.coil)ang['Right Arm']=-Math.PI/2;
+   if(pose.punch)ang['Right Arm']=ang['Left Arm']=-Math.PI/2;
    const tool=pose.coil==='tool'?pose.tool:null,hand=pose.hand;
    if(tool&&pose.sw>0)ang['Right Arm']-=Math.sin(pose.sw*Math.PI*2)*1.1;
    let headM=base;
@@ -745,7 +754,7 @@ async function connectRoom(){try{const r=await window.claude?.use?.('room');if(!
 /* ---------- games made in Studio ---------- */
 let localGames=read('rb_games',{}),sharedGames={};
 const COL=/^#[0-9a-f]{6}$/i,PSHAPES=['box','ball','tube','wedge'];
-const cleanPart=q=>({s:PSHAPES.includes(q?.s)?q.s:'box',p:vec(q?.p,-500,500,0),d:vec(q?.d,1,200,2),r:vec(q?.r,-180,180,0),c:COL.test(q?.c)?q.c:'#a3a2a5',k:['kill','win','spawn','check','bounce','speed','seat','car'].includes(q?.k)?q.k:'',...(q?.k==='seat'?{sp:num(q.sp,10,80,40)}:{}),...(typeof q?.code==='string'&&q.code.trim()?{code:q.code.slice(0,600)}:{})});
+const cleanPart=q=>({s:PSHAPES.includes(q?.s)?q.s:'box',p:vec(q?.p,-500,500,0),d:vec(q?.d,1,200,2),r:vec(q?.r,-180,180,0),c:COL.test(q?.c)?q.c:'#a3a2a5',k:['kill','win','spawn','check','bounce','speed','seat','car','npc'].includes(q?.k)?q.k:'',...(q?.k==='npc'?{s:'box',d:[2,5,2],nm:String(q.nm||'NPC').slice(0,16),job:q.job==='monster'?'monster':'talk',anim:['walk','run'].includes(q.anim)?q.anim:'stand',text:String(q.text||'').slice(0,300),dmg:num(q.dmg,1,100,20)}:{}),...(q?.k==='seat'?{sp:num(q.sp,10,80,40)}:{}),...(typeof q?.code==='string'&&q.code.trim()?{code:q.code.slice(0,600)}:{})});
 const cleanGame=g=>g&&Array.isArray(g.parts)?{name:String(g.name||'My Game').slice(0,24),by:okName(g.by)?g.by:'?',parts:g.parts.slice(0,200).map(cleanPart)}:null;
 function allGames(){const m={};for(const src of[localGames,...Object.values(sharedGames)])for(const[id,raw]of Object.entries(src||{})){const g=cleanGame(raw);if(g&&/^[a-z0-9]{6,20}$/.test(id)&&!removed[id]&&!localMod[id]?.removed&&!blocked(g.by))m[id]=g}return m}
 async function pushGames(change){if(!db||!uid)return false;try{const next={...(sharedGames[uid]||{})};change(next);await db.doc('games/'+uid).set({list:next});sharedGames[uid]=next;return true}catch(e){return false}}
@@ -836,6 +845,49 @@ $('drive').onpointerdown=e=>{e.preventDefault();driveTap()};
 $('drive').onclick=e=>{if(!e.detail)driveTap()};
 function driveTap(){if(!G||G.p.dead)return;if(G.car)leaveCar();else{const c=nearCar();if(c)enterCar(c)}}
 
+/* ---------- NPCs: each player sees and fights their own copy ---------- */
+const npcFaces={};
+function npcFace(angry){const k=angry?1:0;if(npcFaces[k])return npcFaces[k];const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.strokeStyle=g.fillStyle='#111';g.lineWidth=7;g.lineCap='round';
+ for(const x of[44,84]){g.beginPath();g.ellipse(x,50,7,12,0,0,7);g.fill()}g.beginPath();
+ if(angry){g.moveTo(28,26);g.lineTo(56,40);g.moveTo(100,26);g.lineTo(72,40);g.moveTo(38,100);g.quadraticCurveTo(64,70,90,100)}else{g.moveTo(34,80);g.quadraticCurveTo(64,112,94,80)}g.stroke();return npcFaces[k]=c.toDataURL()}
+const npcLook=n=>{const m=n.job==='monster',skin=m?'#5f8f3e':'#f5cd30',legs=m?'#3b2a1a':'#4b974b';return{colors:{Head:skin,'Left Arm':skin,'Right Arm':skin,Torso:n.c,'Left Leg':legs,'Right Leg':legs},face:npcFace(m),items:[]}};
+const yawOf=q=>{const f=axesOf(q)[2];return Math.atan2(f[0],f[2])};
+let talking=null;
+function clearNpcs(){closeTalk();for(const e of document.querySelectorAll('.npctag'))e.remove();$('talk').classList.add('hide');$('hurt').style.opacity=0}
+function startNpcs(){clearNpcs();for(const n of G.npcs){Object.assign(n,{home:[...n.p],face:yawOf(n),dir:1,phase:0,swing:0,cool:0,punch:0});
+  const hit=castSolid([n.p[0],n.p[1],n.p[2]],[0,-1,0]);if(hit&&hit.t>0&&hit.t<60)n.p[1]+=2.5-hit.t;
+  n.tag=document.createElement('div');n.tag.className='ptag npctag hide';n.tag.textContent=n.nm;$('client').append(n.tag)}}
+function walkNpc(n,ux,uz,step){const feet=n.p[1]-2.5,wall=castSolid([n.p[0],feet+1.6,n.p[2]],[ux,0,uz]);if(wall&&wall.t<step+1)return false;
+ const x=n.p[0]+ux*step,z=n.p[2]+uz*step,down=castSolid([x,feet+2,z],[0,-1,0]);if(!down||down.t<=0||down.t>6)return false;
+ n.p[0]=x;n.p[2]=z;n.p[1]=feet+2-down.t+2.5;return true}
+function npcStep(dt){const p=G.p;p.safe=Math.max(0,(p.safe||0)-dt);
+ for(const n of G.npcs){n.cool-=dt;n.punch=Math.max(0,n.punch-dt);
+  const feet=n.p[1]-2.5,dx=p.x-n.p[0],dz=p.z-n.p[2],dist=Math.hypot(dx,dz),dy=Math.abs(p.y-feet),alive=!p.dead&&!n.hidden;
+  if(alive&&dist<5&&dy<5&&n.prog)touched(n);
+  const sp=n.anim==='run'?13:n.anim==='walk'?6:0,bad=n.job==='monster';let moved=false;
+  if(alive&&dy<8&&dist<(bad?35:8)){n.face=Math.atan2(dx,dz);
+   if(bad){if(sp&&dist>2.6)moved=walkNpc(n,dx/dist,dz/dist,sp*dt);
+    if(dist<3.4&&dy<4&&n.cool<=0&&!p.safe&&!G.car){n.cool=1;n.punch=.35;p.hp=Math.max(0,p.hp-n.dmg);p.hurtAt=clock;$('hurt').style.opacity=.55;setTimeout(()=>$('hurt').style.opacity=0,180);if(!p.hp){chat('',n.nm+' got you!');die()}}}}
+  else if(sp&&!n.hidden){const hx=n.home[0]-n.p[0],hz=n.home[2]-n.p[2],far=Math.hypot(hx,hz),a=yawOf(n);let ux=Math.sin(a)*n.dir,uz=Math.cos(a)*n.dir;
+   if(far>11){ux=hx/far;uz=hz/far}else if(far>10&&ux*hx+uz*hz<0){n.dir=-n.dir;ux=-ux;uz=-uz}
+   n.face=Math.atan2(ux,uz);moved=walkNpc(n,ux,uz,sp*dt);if(!moved)n.dir=-n.dir}
+  else if(!sp)n.face=yawOf(n);
+  if(moved){n.phase+=dt*(sp>8?15:9);n.swing=Math.sin(n.phase)*(sp>8?1.3:.6)}else{n.phase=0;n.swing*=Math.max(0,1-dt*14)}}
+ if(!p.dead&&p.hp<100&&clock-(p.hurtAt||0)>4)p.hp=Math.min(100,p.hp+10*dt);
+ /* dialogue */
+ const near=p.dead?null:G.npcs.find(n=>!n.hidden&&n.job==='talk'&&n.text.trim()&&Math.hypot(p.x-n.p[0],p.z-n.p[2])<7&&Math.abs(p.y-n.p[1]+2.5)<6);
+ G.talkTo=near||null;$('talk').classList.toggle('hide',!near||!!talking);
+ if(talking&&(p.dead||talking.n.job!=='talk'||Math.hypot(p.x-talking.n.p[0],p.z-talking.n.p[2])>14))closeTalk()}
+function drawNpcs(){const m=view.vp,vc=$('view');for(const n of G.npcs){const x=n.p[0],y=n.p[1]-2.5,z=n.p[2];
+  if(!n.hidden)view.character(mul(T(x,y,z),RY(n.face)),{swing:n.swing,punch:n.punch>0},npcLook(n));
+  const h=y+6,w=m[3]*x+m[7]*h+m[11]*z+m[15];n.tag.classList.toggle('hide',w<=0||!!n.hidden||w>90);
+  n.tag.style.left=((m[0]*x+m[4]*h+m[8]*z+m[12])/w+1)/2*vc.clientWidth+'px';n.tag.style.top=(1-(m[1]*x+m[5]*h+m[9]*z+m[13])/w)/2*vc.clientHeight+'px'}}
+function showLine(){$('dlgname').textContent=talking.n.nm;$('dlgtext').textContent=talking.lines[talking.i];$('dlgnext').textContent=talking.i<talking.lines.length-1?'Next':'Bye';$('dlg').classList.remove('hide')}
+function openTalk(n,lines){lines=(lines||n.text.split(/\n|\|/)).map(l=>l.trim()).filter(Boolean);if(!lines.length)return;talking={n,lines,i:0};showLine()}
+function closeTalk(){talking=null;$('dlg').classList.add('hide')}
+$('talk').onclick=()=>{if(G?.talkTo)openTalk(G.talkTo);$('talk').blur()};
+$('dlgnext').onclick=()=>{if(!talking)return;if(++talking.i<talking.lines.length)showLine();else closeTalk();$('dlgnext').blur()};
+
 /* ---------- Studio editor ---------- */
 const starter=()=>({name:'My Game',parts:[{s:'box',p:[0,-1,0],d:[64,2,64],r:[0,0,0],c:'#4b974b',k:''},{s:'box',p:[0,.5,0],d:[8,1,8],r:[0,0,0],c:'#a3a2a5',k:'spawn'}]});
 let draftGame=read('rb_studio',null),undoStack=[],sel3=-1,tool='move',studioOn=false,drag=null,pointers=new Map(),scam={t:[0,0,0],yaw:.7,pitch:.6,dist:40};
@@ -846,7 +898,7 @@ let sview=null;const sc=$('scv'),gz=$('gizmo');
 function openStudio(){sview=sview||renderer(sc);studioOn=true;sel3=-1;$('menu').classList.add('hide');$('studio').classList.remove('hide');$('gname').value=draftGame.name;$('smsg').textContent='Tap a part to select it. Drag empty space to look around.';syncSel()}
 function closeStudio(){studioOn=false;keepG();$('studio').classList.add('hide')}
 const selPart=()=>draftGame.parts[sel3];
-function syncSel(){const q=selPart();$('sprops').classList.toggle('off',!q);if(q){$('skind').value=q.k;$('scolor').value=q.c}$('sspeedrow').classList.toggle('hide',q?.k!=='seat');if(q?.k==='seat')$('sspeed').value=q.sp||40;for(const b of document.querySelectorAll('[data-tool]'))b.classList.toggle('on',b.dataset.tool===tool)}
+function syncSel(){const q=selPart();$('sprops').classList.toggle('off',!q);if(q){$('skind').value=q.k;$('scolor').value=q.c}$('sspeedrow').classList.toggle('hide',q?.k!=='seat');const npc=q?.k==='npc';$('snpc').classList.toggle('hide',!npc);$('skind').classList.toggle('hide',npc);document.querySelector('label[for=skind]').classList.toggle('hide',npc);if(npc){$('nname').value=q.nm;$('njob').value=q.job;$('nanim').value=q.anim;$('ndmg').value=q.dmg;$('ntext').value=q.text;$('ndmgrow').classList.toggle('hide',q.job!=='monster');$('ntext').classList.toggle('hide',q.job!=='talk')}if(q?.k==='seat')$('sspeed').value=q.sp||40;for(const b of document.querySelectorAll('[data-tool]'))b.classList.toggle('on',b.dataset.tool===tool)}
 const eyeOf=()=>add3(scam.t,[Math.sin(scam.yaw)*Math.cos(scam.pitch),Math.sin(scam.pitch),Math.cos(scam.yaw)*Math.cos(scam.pitch)],scam.dist);
 function camBasis(){const e=eyeOf(),f=add3(scam.t,e,-1).map(v=>v/scam.dist),r=cross(f,[0,1,0]),l=Math.hypot(...r);const right=r.map(v=>v/l);return{e,f,right,up:cross(right,f)}}
 function toScreen(w){const m=sview.vp,q=m[3]*w[0]+m[7]*w[1]+m[11]*w[2]+m[15];if(q<.1)return null;return[((m[0]*w[0]+m[4]*w[1]+m[8]*w[2]+m[12])/q+1)/2*sc.clientWidth,(1-(m[1]*w[0]+m[5]*w[1]+m[9]*w[2]+m[13])/q)/2*sc.clientHeight]}
@@ -898,7 +950,7 @@ area.onpointermove=e=>{if(!pointers.has(e.pointerId))return;const at=local(e),pr
   if(drag.i===1)for(const[o,o0]of drag.group){o.p=add3(s.p,turn(add3(o0.p,s.p,-1),step));o.r=toAngles(mul(RY(step),rotM(o0.r)))}return}
  const l2=Math.max(drag.s[0]**2+drag.s[1]**2,drag.min||0);if(l2<4)return;let amt=Math.round(((at[0]-drag.at[0])*drag.s[0]+(at[1]-drag.at[1])*drag.s[1])/l2);
  if(drag.type==='move'){q.p=add3(s.p,drag.axis,amt);for(const[o,o0]of drag.group)o.p=add3(o0.p,drag.axis,amt)}
- else{const size=Math.max(1,Math.min(200,s.d[drag.i]+amt*drag.dir));q.d=[...s.d];q.d[drag.i]=size;q.p=add3(s.p,drag.axis,drag.dir*(size-s.d[drag.i])/2)}};
+ else if(q.k!=='npc'){const size=Math.max(1,Math.min(200,s.d[drag.i]+amt*drag.dir));q.d=[...s.d];q.d[drag.i]=size;q.p=add3(s.p,drag.axis,drag.dir*(size-s.d[drag.i])/2)}};
 area.onpointerup=area.onpointercancel=e=>{if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);
  if(drag?.type==='look'&&!drag.moved&&e.type==='pointerup'){sel3=pick(...drag.from);syncSel()}
  if(drag&&drag.type!=='look'&&drag.type!=='pinch')keepG();if(!pointers.size)drag=null};
@@ -911,7 +963,7 @@ for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{tool=b.da
 function addPart(q){if(draftGame.parts.length>=200){$('smsg').textContent='200 parts is the limit.';return}mark();draftGame.parts.push(q);sel3=draftGame.parts.length-1;keepG();syncSel()}
 for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>addPart({s:b.dataset.add,p:scam.t.map((v,i)=>i===1?Math.max(2,Math.round(v)+2):Math.round(v)),d:[4,2,4],r:[0,0,0],c:'#c4281c',k:''});
 $('sdup').onclick=()=>{const q=selPart();if(q?.k==='seat'){const g=carGroups(draftGame.parts).get(q);if(draftGame.parts.length+g.length>200)return $('smsg').textContent='200 parts is the limit.';
-  mark();const at=draftGame.parts.length;for(const o of g){const n=JSON.parse(JSON.stringify(o));n.p[0]+=12;draftGame.parts.push(n)}sel3=at;keepG();return syncSel()}if(q){const n=JSON.parse(JSON.stringify(q));n.p[0]+=n.d[0];if(n.k==='spawn')n.k='';addPart(n)}};
+  mark();const at=draftGame.parts.length;for(const o of g){const n=JSON.parse(JSON.stringify(o));n.p[0]+=12;draftGame.parts.push(n)}sel3=at;keepG();return syncSel()}if(q){const n=JSON.parse(JSON.stringify(q));n.p[0]+=n.k==='npc'?5:n.d[0];if(n.k==='spawn')n.k='';addPart(n)}};
 $('sdel').onclick=()=>{const q=selPart();if(!q)return;mark();if(q.k==='seat'){const g=new Set(carGroups(draftGame.parts).get(q));draftGame.parts=draftGame.parts.filter(o=>!g.has(o))}else draftGame.parts.splice(sel3,1);sel3=-1;keepG();syncSel()};
 $('sundo').onclick=()=>{const s=undoStack.pop();if(s){draftGame.parts=JSON.parse(s);sel3=-1;keepG();syncSel()}};
 $('snew').onclick=()=>{const b=$('snew');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Clear it?';setTimeout(()=>{delete b.dataset.sure;b.textContent='New'},3000);return}delete b.dataset.sure;b.textContent='New';draftGame=starter();undoStack=[];sel3=-1;$('gname').value=draftGame.name;keepG();syncSel()};
@@ -920,6 +972,10 @@ const paint=c=>{const q=selPart();if(q){q.c=c;keepG();syncSel()}};
 ['#f2f3f3','#a3a2a5','#1b2a35','#c4281c','#da8541','#f5cd30','#4b974b','#0d69ac','#6b327c','#694028'].forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.setAttribute('aria-label','Part color '+c);b.onclick=()=>{mark();paint(c)};$('spal').append(b)});
 $('scolor').oninput=e=>paint(e.target.value);
 $('sspeed').onchange=e=>{const q=selPart();if(q?.k!=='seat')return;mark();q.sp=Math.max(10,Math.min(80,Number(e.target.value)||40));e.target.value=q.sp;keepG()};
+const npcSet=(id,key,read)=>$(id).onchange=e=>{const q=selPart();if(q?.k!=='npc')return;mark();q[key]=read?read(e.target.value):e.target.value;keepG();syncSel()};
+npcSet('nname','nm',v=>v.trim().slice(0,16)||'NPC');npcSet('njob','job');npcSet('nanim','anim');npcSet('ndmg','dmg',v=>Math.max(1,Math.min(100,Number(v)||20)));npcSet('ntext','text');
+$('ntext').oninput=e=>{const q=selPart();if(q?.k==='npc'){q.text=e.target.value;keepG()}};
+$('snpcadd').onclick=()=>{addPart({s:'box',p:[Math.round(scam.t[0])+6,Math.max(2.5,Math.round(scam.t[1])+2.5),Math.round(scam.t[2])],d:[2,5,2],r:[0,0,0],c:'#0d69ac',k:'npc',nm:'NPC',job:'talk',anim:'stand',text:'Hello!',dmg:20});$('smsg').textContent='NPC added. Set what it does below, or tap Code this part.'};
 $('scar').onclick=()=>{if(draftGame.parts.length>188)return $('smsg').textContent='Not enough room: 200 parts is the limit.';
  mark();const x=Math.round(scam.t[0])+10,y=Math.max(0,Math.round(scam.t[1])),z=Math.round(scam.t[2]),at=draftGame.parts.length;
  const add=(s,p,d,c,k='car',r=[0,0,0])=>draftGame.parts.push({s,p:[x+p[0],y+p[1],z+p[2]],d,r,c,k,...(k==='seat'?{sp:40}:{})});
@@ -1293,7 +1349,7 @@ function world(kind){
 const view=renderer($('view')),prev=renderer($('preview')),mview=renderer($('modelview'));
 if(!view)$('tab-home').prepend(Object.assign(document.createElement('p'),{textContent:'This browser has 3D graphics (WebGL) turned off, so the game cannot draw.'}));
 let G=null;
-const spawn=()=>({x:0,y:.3,z:0,vy:0,face:0,ground:false,phase:0,swing:0,dead:0,deb:null,hp:100});
+const spawn=()=>({safe:3,x:0,y:.3,z:0,vy:0,face:0,ground:false,phase:0,swing:0,dead:0,deb:null,hp:100});
 function chat(who,text){const d=document.createElement('div');if(who){const n=document.createElement('span');setName(n,who);d.append(n,': '+text)}else d.textContent=text;$('chat').append(d);while($('chat').children.length>6)$('chat').firstChild.remove();setTimeout(()=>d.remove(),12000)}
 function board(){const b=$('board');b.innerHTML='';
  const head=document.createElement('div');head.innerHTML='<b>Players</b><span></span>';const pd=G.kind==='donate'?ledger():null,score=n=>{const t=donTotals(pd,n);return t.given+' / '+t.raised};head.lastChild.textContent=pd?'Gave / Got':G.kind!=='base'?'Wins':'Falls';b.append(head);
@@ -1301,10 +1357,10 @@ function board(){const b=$('board');b.innerHTML='';
  for(const[name,score]of rows){const d=document.createElement('div'),x=document.createElement('button'),y=document.createElement('span');x.type='button';setName(x,name);x.onclick=()=>openProfile(name);y.textContent=score;d.append(x,y);b.append(d)}}
 function play(kind,tryTool){
  const made=kind==='test'?cleanGame({...draftGame,by:session}):allGames()[kind],custom=!!made;if(!custom&&kind!=='obby'&&kind!=='donate')kind='base';
- const W=custom?made.parts.map(q=>({...q,axes:axesOf(q),reach:Math.hypot(...q.d)/2})):world(kind);
- G={kind,custom,W,check:null,boost:0,coil:tryTool?'tool':'',tool:canTools()&&(tryTool||equipped(av.equip).find(i=>i.cat==='tool'))||null,swings:0,shots:[],sent:[],p:spawn(),yaw:Math.PI,pitch:.35,dist:18,wins:0,falls:0,bubbleT:0};
+ const all=custom?made.parts.map(q=>({...q,p:[...q.p],r:[...q.r],axes:axesOf(q),reach:Math.hypot(...q.d)/2})):world(kind),W=all.filter(q=>q.k!=='npc');
+ G={kind,custom,W,npcs:all.filter(q=>q.k==='npc'),check:null,boost:0,coil:tryTool?'tool':'',tool:canTools()&&(tryTool||equipped(av.equip).find(i=>i.cat==='tool'))||null,swings:0,shots:[],sent:[],p:spawn(),yaw:Math.PI,pitch:.35,dist:18,wins:0,falls:0,bubbleT:0};
  $('menu').classList.add('hide');$('client').classList.remove('hide');$('chat').innerHTML='';$('msg').textContent='';$('bubble').classList.add('hide');
- G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();startScripts();startCars();G.p=spawnAt();$('strike').classList.toggle('hide',!canTools());setAir(false);setName($('tname'),session);board();drawCoils();faceDirty=true;
+ G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();startScripts();startCars();startNpcs();G.p=spawnAt();$('strike').classList.toggle('hide',!canTools());setAir(false);setName($('tname'),session);board();drawCoils();faceDirty=true;
  if(kind!=='test'&&!tryTool)joinPlace(kind);announce();syncTool();
  chat('','Welcome to RetroBlox, '+session+'!');chat('','Stick or WASD to move. Jump or Space. Drag to turn the camera.');
 }
@@ -1368,12 +1424,12 @@ vc.onpointerup=vc.onpointercancel=()=>cam=null;
 const zoom=d=>G.dist=Math.max(8,Math.min(50,G.dist+d));
 vc.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.sign(e.deltaY)*2)},{passive:false});
 $('reset').onclick=()=>die();
-$('exit').onclick=()=>{const test=G.kind==='test';leavePlace();G=null;announce();$('client').classList.add('hide');if(test)openStudio();else{$('menu').classList.remove('hide');drawGames()}};
+$('exit').onclick=()=>{const test=G.kind==='test';clearNpcs();leavePlace();G=null;announce();$('client').classList.add('hide');if(test)openStudio();else{$('menu').classList.remove('hide');drawGames()}};
 
 const R=.8,H=5;
 const hits=(p,b)=>Math.abs(p.x-b.x)<b.sx/2+R&&Math.abs(p.z-b.z)<b.sz/2+R&&p.y<b.y+b.sy/2-1e-3&&p.y+H>b.y-b.sy/2+1e-3;
 function step(dt){
- shotsTick(dt);
+ shotsTick(dt);npcStep(dt);
  const p=G.p;
  if(p.dead){p.dead-=dt;for(const d of p.deb){d.vy-=60*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.rx+=d.sr*dt;
    if(G.custom){for(const q of G.W){if(Math.abs(d.x-q.p[0])<q.d[0]/2&&Math.abs(d.z-q.p[2])<q.d[2]/2&&d.y<topOf(q)+.6&&d.y>q.p[1]-1){d.y=topOf(q)+.6;d.vy*=-.3;d.vx*=.8;d.vz*=.8;d.sr*=.8}}}else for(const b of G.W)if(!b.kill&&Math.abs(d.x-b.x)<b.sx/2&&Math.abs(d.z-b.z)<b.sz/2&&d.y<b.y+b.sy/2+.6&&d.y>b.y-b.sy/2){d.y=b.y+b.sy/2+.6;d.vy*=-.3;d.vx*=.8;d.vz*=.8;d.sr*=.8}}
@@ -1421,7 +1477,7 @@ function frame(t){
    for(const o of others.values()){if(!o.dead)view.character(mul(T(o.x,o.y,o.z),RY(o.f)),{coil:o.coil,tool:o.look.items.find(i=>i.cat==='tool'),hand:o.hand,sw:o.swingT>0?1-o.swingT/.4:0,swing:o.swing,jump:o.jump,sit:o.sit},o.look);
     const v=view.vp,h=o.y+6,q=v[3]*o.x+v[7]*h+v[11]*o.z+v[15];o.tag.classList.toggle('hide',q<=0||o.dead);
     o.tag.style.left=((v[0]*o.x+v[4]*h+v[8]*o.z+v[12])/q+1)/2*vc.clientWidth+'px';o.tag.style.top=(1-(v[1]*o.x+v[5]*h+v[9]*o.z+v[13])/q)/2*vc.clientHeight+'px'}
-   drawShots();
+   drawShots();drawNpcs();
    if(G.kind==='donate')pdLabels(view.vp);
    const m=view.vp,y=p.y+6,w=m[3]*p.x+m[7]*y+m[11]*p.z+m[15];
    $('tag').classList.toggle('hide',w<=0||!!p.dead);
@@ -1431,7 +1487,7 @@ function frame(t){
   $('hp').firstChild.style.height=G.p.hp+'%';
   if(G.bubbleT>0&&(G.bubbleT-=dt)<=0)$('bubble').classList.add('hide');
  }else if(studioOn&&sview){
-  if(sview.begin(eyeOf(),scam.t)){draftGame.parts.forEach((q,i)=>sview.part(q,i===sel3));drawGizmo()}
+  if(sview.begin(eyeOf(),scam.t)){draftGame.parts.forEach((q,i)=>q.k==='npc'?sview.character(mul(T(q.p[0],q.p[1]-2.5,q.p[2]),RY(yawOf(q))),{swing:0},npcLook(q)):sview.part(q,i===sel3));drawGizmo()}
  }else if(prev&&!$('tab-avatar').classList.contains('hide')){
   if(prev.begin([0,3.5,6],[0,2.6,0]))prev.character(RY(spin),{swing:walkPrev?Math.sin(clock*11):0});
  }
@@ -1504,9 +1560,9 @@ function pdLabels(vp){document.querySelectorAll('.stag').forEach((t,i)=>{const s
 /* ---------- Studio scripts ---------- */
 /* a tiny command language read by the game itself: creator text is never run as JavaScript */
 const COLORS={red:'#c4281c',blue:'#0d69ac',green:'#4b974b',yellow:'#f5cd30',orange:'#da8541',purple:'#6b327c',pink:'#ff66cc',white:'#f2f3f3',black:'#1b2a35',gray:'#a3a2a5',brown:'#694028'};
-const CMDS={say:0,wait:1,color:1,move:3,glide:4,rotate:3,size:3,teleport:3,jump:1,speed:2,hide:0,show:0,ghost:0,solid:0,kill:0,win:0,repeat:1,forever:0,end:0,swing:0,dash:1,bomb:0,shoot:2};
+const CMDS={say:0,wait:1,color:1,move:3,glide:4,rotate:3,size:3,teleport:3,jump:1,speed:2,hide:0,show:0,ghost:0,solid:0,kill:0,win:0,repeat:1,forever:0,end:0,swing:0,dash:1,bomb:0,shoot:2,stand:0,walk:0,run:0,monster:1,friendly:0,talk:0};
 const TOOLCMDS=['say','wait','color','move','glide','rotate','hide','show','jump','speed','swing','dash','bomb','shoot','repeat','forever','end'];
-const LIMIT={wait:[[0,600]],move:[[-500,500],[-500,500],[-500,500]],glide:[[-500,500],[-500,500],[-500,500],[.1,600]],rotate:[[-360,360],[-360,360],[-360,360]],size:[[1,200],[1,200],[1,200]],teleport:[[-500,500],[-500,500],[-500,500]],jump:[[0,200]],speed:[[0,60],[0,600]],repeat:[[1,1000]],dash:[[0,100]],shoot:[[20,300],[.2,4]]};
+const LIMIT={wait:[[0,600]],move:[[-500,500],[-500,500],[-500,500]],glide:[[-500,500],[-500,500],[-500,500],[.1,600]],rotate:[[-360,360],[-360,360],[-360,360]],size:[[1,200],[1,200],[1,200]],teleport:[[-500,500],[-500,500],[-500,500]],jump:[[0,200]],speed:[[0,60],[0,600]],repeat:[[1,1000]],dash:[[0,100]],shoot:[[20,300],[.2,4]],monster:[[1,100]]};
 function compile(text,tool){const heads=tool?['use','equip']:['start','touch'],empty=()=>Object.fromEntries(heads.map(h=>[h,[]]));const on=empty();let list=on[tool?'use':'touch'],open=[];
  const lines=String(text||'').split('\n');
  for(let n=0;n<lines.length;n++){const line=lines[n].trim();if(!line||line[0]==='#')continue;
@@ -1514,7 +1570,7 @@ function compile(text,tool){const heads=tool?['use','equip']:['start','touch'],e
   if(head){if(open.length)return bad('add "end" before this.');list=on[head[1].toLowerCase()];continue}
   const word=line.split(/\s+/)[0],c=word.toLowerCase(),rest=line.slice(word.length).trim(),args=rest?rest.split(/\s+/):[];
   if(!Object.hasOwn(CMDS,c)||(tool?!TOOLCMDS.includes(c):c==='swing'||c==='dash'||c==='bomb'||c==='shoot'))return bad('I do not know "'+word.slice(0,16)+'".');
-  if(c==='say'){if(!rest)return bad('say needs some words.');list.push({c,text:rest.slice(0,80)});continue}
+  if(c==='say'||c==='talk'&&!tool){if(!rest)return bad(c+' needs some words.');list.push({c,text:rest.slice(0,80)});continue}
   if(args.length!==CMDS[c])return bad(c+' needs '+CMDS[c]+' value'+(CMDS[c]===1?'':'s')+'.');
   if(c==='color'){const v=Object.hasOwn(COLORS,args[0].toLowerCase())?COLORS[args[0].toLowerCase()]:args[0];if(!/^#[0-9a-f]{6}$/i.test(v))return bad('use a color name like red.');list.push({c,v});continue}
   const v=args.map(Number);if(!v.every(Number.isFinite))return bad(c+' needs numbers.');
@@ -1526,7 +1582,7 @@ function compile(text,tool){const heads=tool?['use','equip']:['start','touch'],e
  return{on}}
 const newThread=(q,code)=>({q,code,pc:0,wait:0,loops:{},glide:null});
 function startScripts(){G.threads=[];G.said=0;G.spd=0;G.spdT=0;G.under=null;if(!G.custom)return;
- for(const q of G.W){q.prog=q.code?compile(q.code).on:null;if(q.prog?.start.length)G.threads.push(newThread(q,q.prog.start))}}
+ for(const q of[...G.W,...G.npcs]){q.prog=q.code?compile(q.code).on:null;if(q.prog?.start.length)G.threads.push(newThread(q,q.prog.start))}}
 function touched(q){const now=performance.now(),fresh=!(now-q.seen<200);q.seen=now;
  if(fresh&&q.prog?.touch.length&&!G.threads.some(t=>t.q===q&&t.code===q.prog.touch))G.threads.push(newThread(q,q.prog.touch))}
 /* a moving part carries whoever stands on it */
@@ -1539,7 +1595,11 @@ function runScripts(dt){if(!G.threads)return;G.spdT=Math.max(0,G.spdT-dt);
   /* a budget per frame, so an endless loop cannot freeze the game */
   for(let steps=0;steps<30&&t.pc<t.code.length&&t.wait<=0&&!t.glide;steps++){const i=t.pc++,o=t.code[i],v=o.v;
    if(o.c==='wait')t.wait=v[0]||.001;
-   else if(o.c==='say'){if(performance.now()-G.said>500){G.said=performance.now();chat('',(t.tool?'[Tool] ':'[Script] ')+o.text)}}
+   else if(o.c==='say'){if(performance.now()-G.said>500){G.said=performance.now();chat('',(t.tool?'[Tool] ':q.k==='npc'?q.nm+': ':'[Script] ')+o.text)}}
+   else if(o.c==='stand'||o.c==='walk'||o.c==='run')q.anim=o.c;
+   else if(o.c==='monster'){q.job='monster';q.dmg=v[0]}
+   else if(o.c==='friendly')q.job='talk';
+   else if(o.c==='talk'){if(q.k==='npc')openTalk(q,[o.text])}
    else if(o.c==='color')q.c=o.v;
    else if(o.c==='move'){shift(q,v);if(t.tool)q.p=q.p.map(v=>Math.max(-6,Math.min(6,v)))}
    else if(o.c==='swing'){G.swingT=.4;G.swings++}
@@ -1561,7 +1621,7 @@ function runScripts(dt){if(!G.threads)return;G.spdT=Math.max(0,G.spdT-dt);
   if(t.pc>=t.code.length&&!t.glide&&t.wait<=0)G.threads.splice(G.threads.indexOf(t),1)}}
 function finish(){if(G.car){resetCar(G.car);G.car=null}G.wins++;board();chat('',session+' finished the game!');$('msg').textContent='YOU WIN!';setTimeout(()=>$('msg').textContent='',2500);G.check=null;G.p=spawnAt()}
 /* each line of code shown as a block with its own boxes; the text stays the real program */
-const FIELDS={wait:[['seconds',.5]],move:[['X',1],['Up',1],['Z',1]],glide:[['X',1],['Up',1],['Z',1],['seconds',.5]],rotate:[['X',5],['Turn',5],['Z',5]],size:[['Wide',1],['Tall',1],['Deep',1]],teleport:[['X',5],['Up',5],['Z',5]],jump:[['power',10]],speed:[['speed',4],['seconds',1]],dash:[['power',5]],shoot:[['speed',10],['size',.2]],repeat:[['times',1]]};
+const FIELDS={wait:[['seconds',.5]],move:[['X',1],['Up',1],['Z',1]],glide:[['X',1],['Up',1],['Z',1],['seconds',.5]],rotate:[['X',5],['Turn',5],['Z',5]],size:[['Wide',1],['Tall',1],['Deep',1]],teleport:[['X',5],['Up',5],['Z',5]],jump:[['power',10]],speed:[['speed',4],['seconds',1]],dash:[['power',5]],monster:[['damage',5]],shoot:[['speed',10],['size',.2]],repeat:[['times',1]]};
 let blockSel=-1;
 const codeLines=()=>$('codetext').value.split('\n').filter(l=>l.trim());
 function putLines(lines){const text=lines.join('\n');if(text.length>600){$('codeerr').textContent='600 letters is the limit.';return false}$('codetext').value=text;codeCheck();return true}
@@ -1576,7 +1636,7 @@ function drawBlocks(){const box=$('blocks'),lines=codeLines();blockSel=Math.min(
   tool('↑','Move block up',()=>swap(i-1));tool('↓','Move block down',()=>swap(i+1));
   tool('✕','Delete block',()=>{const L=codeLines();L.splice(i,1);putLines(L);blockSel=-1;drawBlocks()});row.append(top);
   const set=value=>{const L=codeLines();L[i]=value;return putLines(L)};
-  if(c==='say'){const t=document.createElement('input');t.type='text';t.maxLength=80;t.value=line.trim().slice(3).trim();t.setAttribute('aria-label','Words to say');t.style.width='100%';t.oninput=()=>set('say '+t.value);row.append(t)}
+  if(c==='say'||c==='talk'){const t=document.createElement('input');t.type='text';t.maxLength=80;t.value=line.trim().slice(c.length).trim();t.setAttribute('aria-label','Words to say');t.style.width='100%';t.oninput=()=>set(c+' '+t.value);row.append(t)}
   else if(c==='color'){const t=document.createElement('select'),now=words[1]||'red';t.setAttribute('aria-label','Color');for(const n of[...new Set([...Object.keys(COLORS),now])]){const o=document.createElement('option');o.value=o.textContent=n;t.append(o)}t.value=now;t.onchange=()=>set('color '+t.value);row.append(t)}
   else if(Object.hasOwn(FIELDS,c)){const values=words.slice(1);
    FIELDS[c].forEach(([label,step],n)=>{const f=document.createElement('div');f.className='num';const s=document.createElement('span');s.textContent=label;
@@ -1644,7 +1704,8 @@ $('codecancel').onclick=()=>$('codeed').classList.add('hide');
 $('codesave').onclick=()=>{if(!codeCheck())return;codeDone($('codetext').value.trim());$('codeed').classList.add('hide')};
 const PARTBTNS=[['On touch','on touch\n'],['On start','on start\n'],['Say','say Hello!\n'],['Wait','wait 1\n'],['Color','color red\n'],['Glide','glide 0 10 0 2\n'],['Rotate','rotate 0 15 0\n'],['Hide','hide\n'],['Show','show\n'],['Ghost','ghost\n'],['Solid','solid\n'],['Jump','jump 90\n'],['Speed','speed 32 5\n'],['Teleport','teleport 0 10 0\n'],['Kill','kill\n'],['Win','win\n'],['Repeat','repeat 3\nend\n'],['Forever','forever\nwait 1\nend\n'],['Move','move 0 5 0\n'],['Size','size 8 1 8\n']];
 const TOOLBTNS=[['On use','on use\n'],['On equip','on equip\n'],['Swing','swing\n'],['Bomb code','on use\nswing\nbomb\n'],['Gun code','on use\nshoot 150 0.6\n'],['Dash','dash 40\n'],['Bomb','bomb\n'],['Shoot','shoot 150 0.6\n'],['Say','say Hello!\n'],['Wait','wait 1\n'],['Color','color red\n'],['Jump','jump 90\n'],['Speed','speed 32 5\n'],['Glide','glide 0 0 2 0.2\n'],['Rotate','rotate 0 45 0\n'],['Hide','hide\n'],['Show','show\n'],['Repeat','repeat 3\n\nend\n'],['Forever','forever\nwait 1\n\nend\n']];
-function codeButtons(){$('codebtns').innerHTML='';for(const[label,snip]of codeTool?TOOLBTNS:PARTBTNS){
+const NPCBTNS=[['On start','on start\n'],['When near','on touch\n'],['Walk','walk\n'],['Run','run\n'],['Stand still','stand\n'],['Dialogue','talk Hello!\n'],['Monster','monster 20\n'],['Friendly','friendly\n'],['Say','say Hi\n'],['Wait','wait 1\n'],['Repeat','repeat 3\n\nend\n'],['Forever','forever\nwait 1\nend\n'],['Move','move 0 0 5\n'],['Glide','glide 0 0 10 2\n'],['Rotate','rotate 0 90 0\n'],['Hide','hide\n'],['Show','show\n'],['Color','color red\n']];
+function codeButtons(){$('codebtns').innerHTML='';for(const[label,snip]of codeTool?TOOLBTNS:selPart()?.k==='npc'?NPCBTNS:PARTBTNS){
  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{if($('codetext').classList.contains('hide'))return addBlock(snip);const a=$('codetext'),at=a.selectionStart,before=a.value.slice(0,at),add=(before&&!before.endsWith('\n')?'\n':'')+snip;
   if(a.value.length+add.length>600)return $('codeerr').textContent='600 letters is the limit.';a.setRangeText(add,at,a.selectionEnd,'end');codeCheck()};$('codebtns').append(b)}}
 
