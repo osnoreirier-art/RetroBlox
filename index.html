@@ -109,8 +109,13 @@ main{padding-bottom:60px}
  <button id="dock">Chat &amp; Friends</button>
  <div id="chatwin" class="hide"><header><button id="dmback">Back</button><b id="dmtitle">Friends</b><button id="dmclose">Close</button></header><div id="dmbody"></div><div id="dmnote" role="status"></div><form id="dmform"><input type="text" id="dmtext" maxlength="200" placeholder="Message" aria-label="Message" autocomplete="off"><button type="submit">Send</button></form></div>
  <header><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><div class="logo">RETROBLOX</div><b class="bux" style="color:#fff;background:#1d7a1d;border:1px solid #0d4a0d;border-radius:4px;padding:4px 9px"></b></div>
-  <nav><button data-tab="home" class="on">Home</button><button data-tab="avatar">Avatar</button><button data-tab="model">Model</button><button id="openstudio">Studio</button><button data-tab="players">Players</button><button data-tab="credits">Credits</button><button data-tab="owner" id="ownertab" class="hide">Owner</button></nav></header>
+  <nav><button data-tab="home" class="on">Home</button><button data-tab="avatar">Avatar</button><button data-tab="model">Model</button><button id="openstudio">Studio</button><button data-tab="players">Players</button><button data-tab="credits">Credits</button><button data-tab="owner" id="ownertab" class="hide">Owner</button><button data-tab="admin" id="admintab" class="hide">Admin</button></nav></header>
  <main>
+  <div class="wrap hide" id="tab-admin">
+   <div class="box"><h2>Administrators</h2><div><div id="admlist"></div><div id="admaddrow" class="row" style="flex-wrap:nowrap;margin-top:6px"><input type="text" id="admname" maxlength="16" placeholder="Username to add" aria-label="Username to make administrator" autocomplete="off" autocapitalize="off" style="flex:1;min-width:0;font-size:16px"><button class="go" id="admadd">Add</button></div><p class="note" id="admmsg"></p></div></div>
+   <div class="box"><h2>Review Games</h2><div><p class="note" style="margin-bottom:8px">Play a game, then mark it. "Not good" hides it from everyone but its maker.</p><div id="revlist"></div></div></div>
+   <div class="box"><h2>Admin Chat</h2><div><div id="admlog" style="max-height:240px;overflow-y:auto;border:2px solid #999;border-radius:6px;padding:6px;margin-bottom:6px;overflow-wrap:anywhere;background:#fff;color:#222"></div><div class="row" style="flex-wrap:nowrap"><input type="text" id="admtext" maxlength="200" placeholder="Message the admins" aria-label="Message the admins" autocomplete="off" style="flex:1;min-width:0;font-size:16px"><button class="go" id="admsend">Send</button></div></div></div>
+  </div>
   <div class="wrap hide" id="tab-owner">
    <div class="box"><h2>Accounts</h2><div><input type="text" id="osearch" maxlength="16" placeholder="Search a username" aria-label="Search accounts" autocomplete="off" autocapitalize="off" style="width:100%;font-size:16px;margin-bottom:6px"><p class="note" id="ocount" style="margin-bottom:6px"></p><div id="olist"></div></div></div>
    <div class="box"><h2>My RetroBux</h2><div><button class="go" id="ome">Give or take RetroBux (me)</button></div></div>
@@ -293,7 +298,8 @@ window.rbAuth={
  save:(name,profile)=>call('rb_save_profile',{name,profile}),
  password:(name,old,next)=>call('rb_password',{name,old,new:next}),
  logout:async()=>{await call('rb_logout',{});me=null},
- list:()=>call('rb_list_accounts',{})};
+ list:()=>call('rb_list_accounts',{}),
+ staffChat:()=>call('rb_staff_chat',{})};
 
 /* ---- documents ---- */
 const docs=new Map(),subs=[];let since='1970-01-01T00:00:00Z',pulling=null,again=false,channel=null,live=false;
@@ -479,7 +485,43 @@ $('pclose').onclick=()=>$('profile').classList.add('hide');
 /* ---------- owner tab ---------- */
 let dbAccounts=[];
 async function loadAccounts(){if(!window.rbAuth||!canModerate())return;try{dbAccounts=await window.rbAuth.list();drawOwner()}catch(e){}}
-function drawOwner(){const show=canModerate();$('ownertab').classList.toggle('hide',!show);
+let sharedAdmins=[],sharedReviews={},adminDocs=[],adminShown='';const revNotes={};
+const isAdmin=n=>!!n&&sharedAdmins.includes(key(n)),isStaff=()=>!!session&&(canModerate()||!isOwner(session)&&isAdmin(session));
+function reviewOf(id){let best=null;for(const list of Object.values(sharedReviews)){const r=list?.[id];if(r&&typeof r==='object'&&(!best||r.at>best.at))best=r}return best&&typeof best.ok==='boolean'?best:null}
+function drawAdmin(){const show=isStaff();$('admintab').classList.toggle('hide',!show);
+ if(!show){adminDocs=window.rbAuth?[]:adminDocs;adminShown='';$('admlog').innerHTML='';if(!$('tab-admin').classList.contains('hide'))tab('home');return}
+ const boss=canModerate(),l=$('admlist');l.innerHTML='';$('admaddrow').classList.toggle('hide',!boss);
+ if(!sharedAdmins.length)l.textContent='No administrators yet.';
+ for(const n of sharedAdmins){const row=document.createElement('div'),t=document.createElement('span');row.className='row';row.style.marginBottom='6px';t.style.flex='1';setName(t,shownName(n));t.onclick=()=>openProfile(shownName(n));row.append(t);
+  if(boss){const b=document.createElement('button');b.textContent='Remove';b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Remove?';return}await saveAdmins(sharedAdmins.filter(x=>x!==n))};row.append(b)}
+  l.append(row)}
+ drawReviews();drawAdminChat()}
+function shownName(k){for(const a of dbAccounts)if(key(a.name)===k)return a.name;for(const p of allPlayers())if(key(p.name)===k)return p.name;return k}
+async function saveAdmins(list){if(!db||!canModerate())return;try{await db.doc('codes/admins').set({list});sharedAdmins=list;$('admmsg').textContent='Saved.';drawAdmin()}catch(e){$('admmsg').textContent='That did not save. Try again.'}}
+$('admadd').onclick=async()=>{const k=key($('admname').value.trim()),m=$('admmsg');if(!k)return;
+ if(isOwner(k)){m.textContent='You are the owner already.';return}
+ if(![...dbAccounts,...allPlayers()].some(a=>key(a.name)===k)){m.textContent='No account with that name.';return}
+ if(sharedAdmins.includes(k)){m.textContent='Already an administrator.';return}
+ await saveAdmins([...sharedAdmins,k]);$('admname').value=''};
+async function saveReview(id,ok){if(!db||!uid||!isStaff())return;try{const next={...(sharedReviews[uid]||{}),[id]:{ok,note:ok===false?(revNotes[id]||'').trim().slice(0,120):'',by:session,at:Date.now()}};await db.doc('reviews/'+uid).set({list:next});sharedReviews[uid]=next;drawReviews();drawGames()}catch(e){$('admmsg').textContent='That review did not save.'}}
+function drawReviews(){if(!isStaff())return;const box=$('revlist');box.innerHTML='';const rank=([id])=>{const r=reviewOf(id);return!r?0:r.ok?2:1},list=Object.entries(allGames()).sort((a,b)=>rank(a)-rank(b));
+ if(!list.length){box.textContent='No games to review yet.';return}
+ for(const[id,g]of list){const r=reviewOf(id),card=document.createElement('div'),title=document.createElement('div'),b=document.createElement('b'),st=document.createElement('p'),row=document.createElement('div'),note=document.createElement('input');
+  card.style.marginBottom='12px';b.textContent=g.name;title.append(b,' by '+g.by);st.className='note';st.textContent=r?(r.ok?'Good':'Not good'+(r.note?': '+r.note:''))+' (by '+r.by+')':'Not reviewed yet';
+  note.type='text';note.maxLength=120;note.placeholder='Why is it not good? (optional)';note.setAttribute('aria-label','Review note for '+g.name);note.value=revNotes[id]||'';note.oninput=()=>revNotes[id]=note.value;note.style.cssText='width:100%;font-size:16px;margin:4px 0';
+  row.className='row';const btn=(label,cls,fn)=>{const x=document.createElement('button');x.textContent=label;x.className=cls;x.onclick=fn;row.append(x)};
+  btn('Play','go',()=>play(id));btn('Good','',()=>saveReview(id,true));btn('Not good','',()=>saveReview(id,false));if(r)btn('Clear','',()=>saveReview(id,null));
+  card.append(title,st,note,row);box.append(card)}}
+function drawAdminChat(){if(!isStaff())return;const all=adminDocs.flatMap(d=>Array.isArray(d?.list)?d.list:[]).filter(m=>m&&typeof m.t==='string'&&typeof m.by==='string').sort((a,b)=>a.at-b.at).slice(-100),sig=JSON.stringify(all);
+ const log=$('admlog');if(sig===adminShown&&log.childNodes.length)return;adminShown=sig;log.innerHTML='';if(!all.length){log.textContent='No messages yet.';return}
+ for(const m of all){const p=document.createElement('p'),w=document.createElement('b');setName(w,m.by);p.append(w,': '+m.t.slice(0,200));log.append(p)}log.scrollTop=log.scrollHeight}
+async function pullAdminChat(){if(!window.rbAuth?.staffChat||!isStaff())return;try{const d=await window.rbAuth.staffChat();if(Array.isArray(d)){adminDocs=d;drawAdminChat()}}catch(e){}}
+setInterval(()=>{if(!document.hidden&&!$('tab-admin').classList.contains('hide'))pullAdminChat()},4000);
+let adminSending=false;
+async function sendAdminChat(){const t=$('admtext').value.trim();if(!t||adminSending||!db||!uid||!isStaff())return;adminSending=true;
+ try{const old=await db.doc('adminchat/'+uid).get(),list=[...(old.exists?old.data().list||[]:[]),{by:session,t:t.slice(0,200),at:Date.now()}].slice(-50);await db.doc('adminchat/'+uid).set({list});$('admtext').value='';await pullAdminChat()}catch(e){$('admmsg').textContent='Message did not send.'}adminSending=false}
+$('admsend').onclick=sendAdminChat;$('admtext').onkeydown=e=>{if(e.key==='Enter')sendAdminChat()};
+function drawOwner(){drawAdmin();const show=canModerate();$('ownertab').classList.toggle('hide',!show);
  if(!show){if(!$('tab-owner').classList.contains('hide'))tab('home');return}
  const all=new Map();for(const a of dbAccounts)all.set(key(a.name),a.name);for(const p of allPlayers())all.set(key(p.name),p.name);
  const q=key($('osearch').value.trim()),found=[...all.values()].filter(n=>key(n).includes(q)).sort((a,b)=>key(a).localeCompare(key(b))),l=$('olist');l.innerHTML='';
@@ -513,9 +555,11 @@ async function connect(){
   db.collection('grants').onSnapshot(s=>{sharedGrants=s.docs.find(x=>x.id==='log')?.data().list||[];showBux();drawCatalog()},()=>{});
   db.collection('bios').onSnapshot(s=>{sharedBios={};for(const x of s.docs)sharedBios[x.id]=x.data().list},()=>{});
   db.collection('games').onSnapshot(s=>{sharedGames={};for(const x of s.docs)sharedGames[x.id]=x.data().list;drawGames()},()=>{});
+  db.collection('reviews').onSnapshot(s=>{sharedReviews={};for(const x of s.docs)sharedReviews[x.id]=x.data().list;drawGames();drawReviews()},()=>{});
+  if(!window.rbAuth)db.collection('adminchat').onSnapshot(s=>{adminDocs=s.docs.map(x=>x.data());drawAdminChat()},()=>{});
   db.collection('badges').onSnapshot(s=>{sharedBadges={};for(const x of s.docs)sharedBadges[x.id]=x.data().list;if(!$('profile').classList.contains('hide'))drawBadges()},()=>{});
   db.collection('stands').onSnapshot(s=>{sharedStands={};for(const x of s.docs)sharedStands[x.id]=x.data().list;pdSig=''},()=>{});
-  db.collection('codes').onSnapshot(s=>{sharedCodes=s.docs.find(x=>x.id==='log')?.data().list||[];sharedTools=s.docs.find(x=>x.id==='tools')?.data().list||{};showBux();drawCatalog();drawCodes()},()=>{});
+  db.collection('codes').onSnapshot(s=>{sharedCodes=s.docs.find(x=>x.id==='log')?.data().list||[];sharedTools=s.docs.find(x=>x.id==='tools')?.data().list||{};const al=s.docs.find(x=>x.id==='admins')?.data().list;sharedAdmins=Array.isArray(al)?al.map(key):[];drawAdmin();if(!$('profile').classList.contains('hide'))drawBadges();showBux();drawCatalog();drawCodes()},()=>{});
   db.collection('items').onSnapshot(s=>{sharedItems={};for(const x of s.docs)sharedItems[x.id]=x.data().list;drawCatalog()},()=>{});
   db.collection('removed').onSnapshot(s=>{removed={};for(const x of s.docs)removed[x.id]=true;drawCatalog();drawGames()},()=>{});
   for(const k in accounts)pushAccount(k);
@@ -774,14 +818,16 @@ async function pushGames(change){if(!db||!uid)return false;try{const next={...(s
 const newId=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join('');
 function drawGames(){const box=$('games');box.innerHTML='';const list=Object.entries(allGames());
  if(!list.length){box.textContent='No games yet. Make one in Studio.';return}
- for(const[id,g]of list){const row=document.createElement('div');row.className='row';row.style.marginBottom='6px';
-  const t=document.createElement('span');t.style.flex='1';const n=document.createElement('b');n.textContent=g.name;const by=document.createElement('span');by.textContent=' by ';const who=document.createElement('span');setName(who,g.by);t.append(n,by,who);row.append(t);
+ for(const[id,g]of list){const rv=reviewOf(id),mine=session&&key(g.by)===key(session);if(rv&&!rv.ok&&!mine&&!isStaff())continue;
+  const row=document.createElement('div');row.className='row';row.style.marginBottom='6px';
+  const t=document.createElement('span');t.style.flex='1';const n=document.createElement('b');n.textContent=g.name;const by=document.createElement('span');by.textContent=' by ';const who=document.createElement('span');setName(who,g.by);t.append(n,by,who);if(rv){const s=document.createElement('small');s.style.display='block';s.textContent=rv.ok?'Approved by admins':'Not good'+(rv.note?': '+rv.note:'')+' (hidden from others)';t.append(s)}row.append(t);
   const btn=(label,cls,fn)=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=()=>fn(b);row.append(b)};
   btn('Play','go',()=>play(id));
   const own=session&&key(g.by)===key(session);
   if(own)btn('Edit','',()=>{draftGame={id,...JSON.parse(JSON.stringify(g))};undoStack=[];openStudio()});
   if(own||canModerate())btn('Delete','',b=>removeGame(id,b));
-  box.append(row)}}
+  box.append(row)}
+ if(!box.childNodes.length)box.textContent='No games yet. Make one in Studio.'}
 async function removeGame(id,b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete?';return}
  if(localGames[id]||sharedGames[uid]?.[id]){delete localGames[id];write('rb_games',localGames);await pushGames(l=>delete l[id])}
  if(canModerate()){if(db){try{await db.doc('removed/'+id).set({removed:true});removed[id]=true}catch(e){}}localMod[id]={removed:true};write('rb_mod',localMod)}
@@ -1031,14 +1077,14 @@ function drawShips(cam){const m=G.mission,I=T(0,0,0),orb=(p,d,c)=>view.partAt(I,
   view.character(mul(T(...at),RY(Math.atan2(to[0],to[2]))),{swing:0,climb:t*9},look)}}
 
 /* ---------- badges ---------- */
-const BADGES={welcome:['Welcome','Played your first game'],obby:['Obby Finisher','Finished Sky Obby'],donor:['Generous','Donated RetroBux'],pilot:['Pilot','Flew a plane or jet'],moon:['Moon Walker','Walked on the Moon'],builder:['Builder','Published a game'],friendly:['Friendly','Talked to an NPC'],bitten:['Monster Snack','Got hit by a monster']};
+const BADGES={owner:['Owner','The owner of RetroBlox'],admin:['Administrator','Reviews games for RetroBlox'],welcome:['Welcome','Played your first game'],obby:['Obby Finisher','Finished Sky Obby'],donor:['Generous','Donated RetroBux'],pilot:['Pilot','Flew a plane or jet'],moon:['Moon Walker','Walked on the Moon'],builder:['Builder','Published a game'],friendly:['Friendly','Talked to an NPC'],bitten:['Monster Snack','Got hit by a monster']};
 let localBadges=read('rb_badges',{}),sharedBadges={};
-function badgesOf(n){const k=key(n),all=new Set;for(const list of[localBadges,...Object.values(sharedBadges)])for(const id of(Array.isArray(list?.[k])?list[k]:[]))if(BADGES[id])all.add(id);return[...all]}
+function badgesOf(n){const k=key(n),all=new Set;for(const list of[localBadges,...Object.values(sharedBadges)])for(const id of(Array.isArray(list?.[k])?list[k]:[]))if(BADGES[id]&&id!=='owner'&&id!=='admin')all.add(id);return[...(isOwner(k)?['owner']:[]),...(isAdmin(k)&&!isOwner(k)?['admin']:[]),...all]}
 let badgeTimer=0;
 function award(id){if(!session||badgesOf(session).includes(id))return;const k=key(session);localBadges={...localBadges,[k]:[...badgesOf(session),id]};write('rb_badges',localBadges);
  $('badgepop').textContent='Badge earned: '+BADGES[id][0];$('badgepop').classList.remove('hide');clearTimeout(badgeTimer);badgeTimer=setTimeout(()=>$('badgepop').classList.add('hide'),3500);chat('',session+' earned the '+BADGES[id][0]+' badge!');pushBadges()}
 async function pushBadges(){if(!db||!uid||!session)return;try{const list={...(sharedBadges[uid]||{}),[key(session)]:badgesOf(session)};await db.doc('badges/'+uid).set({list});sharedBadges[uid]=list}catch(e){}}
-function drawBadges(){const box=$('pbadges');box.innerHTML='';const have=badgesOf(viewing),h=document.createElement('b');h.textContent='Badges '+have.length+' / '+Object.keys(BADGES).length;box.append(h);
+function drawBadges(){const box=$('pbadges');box.innerHTML='';const have=badgesOf(viewing),h=document.createElement('b');h.textContent='Badges '+have.length;box.append(h);
  const row=document.createElement('div');row.className='badges';for(const id of have){const d=document.createElement('span');d.textContent=BADGES[id][0];d.title=BADGES[id][1];const i=document.createElement('small');i.textContent=BADGES[id][1];d.append(i);row.append(d)}box.append(row)}
 
 /* ---------- Studio editor ---------- */
@@ -1476,7 +1522,7 @@ $('savepw').onclick=async()=>{const m=$('setmsg'),a=session&&accounts[key(sessio
 function drawExtras(){if(!session)return;drawSpin();$('spinnum').textContent='?';drawCodes();$('redeemmsg').textContent=$('codemsg').textContent='';drawDaily();drawOutfits();$('bio').value=bioOf(session);$('setmsg').textContent='';$('oldpw').value=$('newpw').value=''}
 
 /* ---------- menu ---------- */
-function tab(t){if(t==='home'){drawCodes();drawGames();showBux()}if(t==='players')drawPlayers();if(t==='owner'){drawCodes();loadAccounts();drawOwner()}if(t==='avatar')drawCatalog();if(t==='model')drawModel();for(const n of['home','avatar','model','players','credits','owner'])$('tab-'+n).classList.toggle('hide',n!==t);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t))}
+function tab(t){if(t==='home'){drawCodes();drawGames();showBux()}if(t==='players')drawPlayers();if(t==='owner'){drawCodes();loadAccounts();drawOwner()}if(t==='admin'){loadAccounts();drawAdmin();pullAdminChat()}if(t==='avatar')drawCatalog();if(t==='model')drawModel();for(const n of['home','avatar','model','players','credits','owner','admin'])$('tab-'+n).classList.toggle('hide',n!==t);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t))}
 $('openstudio').onclick=()=>openStudio();
 document.querySelectorAll('[data-tab],[data-go]').forEach(b=>b.onclick=()=>tab(b.dataset.tab||b.dataset.go));
 let spin=.35,spinDrag=null,walkPrev=false;
