@@ -237,18 +237,18 @@ main{padding-bottom:60px}
 </style>
 <div id="studio" class="hide">
  <div class="bar"><button id="sexit">Exit</button><input type="text" id="gname" maxlength="24" aria-label="Game name"><button id="stest">Test</button><button class="go" id="spub">Publish</button></div>
- <div class="bar wrapbar"><button data-tool="move">Move</button><button data-tool="scale">Scale</button><button data-tool="rotate">Rotate</button><button data-add="box">+ Block</button><button data-add="ball">+ Ball</button><button data-add="tube">+ Cylinder</button><button data-add="wedge">+ Wedge</button><button id="scar">+ Car</button><button data-fly="plane">+ Plane</button><button data-fly="jet">+ Jet</button><button data-fly="ship">+ Spaceship</button><button id="snpcadd">+ NPC</button><button id="sundo">Undo</button><button id="snew">New</button></div>
+ <div class="bar wrapbar"><button data-tool="move">Move</button><button data-tool="scale">Scale</button><button data-tool="rotate">Rotate</button><button data-add="box">+ Block</button><button data-add="ball">+ Ball</button><button data-add="tube">+ Cylinder</button><button data-add="wedge">+ Wedge</button><button id="scar">+ Car</button><button data-fly="plane">+ Plane</button><button data-fly="jet">+ Jet</button><button id="snpcadd">+ NPC</button><button id="sundo">Undo</button><button id="snew">New</button></div>
  <div id="sarea"><canvas id="scv"></canvas><svg id="gizmo"></svg></div>
  <div id="smsg" role="status"></div>
  <div id="sprops"><div id="snpc" class="hide"><input type="text" id="nname" maxlength="16" aria-label="NPC name" style="width:110px"><select id="njob" aria-label="NPC job"><option value="talk">Dialogue NPC</option><option value="monster">Monster</option></select><select id="nanim" aria-label="Animation"><option value="stand">Stand still</option><option value="walk">Walk</option><option value="run">Run</option></select><label id="ndmgrow">Damage <input type="number" id="ndmg" min="1" max="100" inputmode="numeric" style="width:60px"></label><textarea id="ntext" maxlength="300" aria-label="Dialogue" placeholder="What they say. Put each line on its own row."></textarea></div><div class="bar"><button id="scode" class="go">&lt;/&gt; Code this part</button></div><div class="bar" id="spal"><input type="color" id="scolor" aria-label="Any color"></div>
-  <div class="bar"><button id="sdup">Duplicate</button><button id="sdel">Delete</button><label for="skind">Type</label><select id="skind"><option value="">Normal</option><option value="spawn">Spawn</option><option value="kill">Kill brick</option><option value="win">Finish</option><option value="check">Checkpoint</option><option value="bounce">Bounce pad</option><option value="speed">Speed pad</option><option value="seat">Driver seat</option><option value="car">Car part</option></select><span id="sspeedrow" class="hide"><label for="sfly">Moves like</label> <select id="sfly"><option value="">Car</option><option value="plane">Plane</option><option value="jet">Jet</option><option value="ship">Spaceship</option></select> <label for="sspeed">Top speed</label> <input type="number" id="sspeed" min="10" max="80" step="5" inputmode="numeric" style="width:64px"></span></div></div>
+  <div class="bar"><button id="sdup">Duplicate</button><button id="sdel">Delete</button><label for="skind">Type</label><select id="skind"><option value="">Normal</option><option value="spawn">Spawn</option><option value="kill">Kill brick</option><option value="win">Finish</option><option value="check">Checkpoint</option><option value="bounce">Bounce pad</option><option value="speed">Speed pad</option><option value="seat">Driver seat</option><option value="car">Car part</option></select><span id="sspeedrow" class="hide"><label for="sfly">Moves like</label> <select id="sfly"><option value="">Car</option><option value="plane">Plane</option><option value="jet">Jet</option></select> <label for="sspeed">Top speed</label> <input type="number" id="sspeed" min="10" max="80" step="5" inputmode="numeric" style="width:64px"></span></div></div>
 </div>
 <div id="codeed" class="hide" role="dialog" aria-label="Part code"><div class="box"><h2 id="codetitle">Code for this part</h2><div>
  <div class="row" id="codebtns"></div><div id="blocks"></div><textarea class="hide" id="codetext" maxlength="600" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code" placeholder="on touch&#10;say You found me!&#10;color green"></textarea>
  <p class="err" id="codeerr" role="status"></p><div class="row"><button class="go" id="codesave">Save</button><button id="codecancel">Cancel</button><button type="button" id="codemode">Type it instead</button></div></div></div></div>
 <div id="client" class="hide">
  <canvas id="view"></canvas>
- <div id="topbar"><button id="exit">Exit</button><button id="reset">Reset</button><button data-coil="speed">Speed Coil</button><button data-coil="grav">Gravity Coil</button><button data-coil="tool">Tool</button><button id="strike" class="hide">Airstrike Gun</button></div>
+ <div id="topbar"><button id="exit">Exit</button><button id="reset">Reset</button><button data-coil="speed">Speed Coil</button><button data-coil="grav">Gravity Coil</button><button data-coil="tool">Tool</button><button id="shipbtn" class="hide">Spawn Spaceship</button><button id="strike" class="hide">Airstrike Gun</button></div>
  <div id="chat"></div><div id="board"></div>
  <div id="tag"><span id="bubble" class="hide"></span><br><span id="tname"></span></div>
  <button id="standbtn" class="go hide"></button>
@@ -567,7 +567,7 @@ function renderer(cv){
   setFace(){gl.bindTexture(3553,tex);gl.texImage2D(3553,0,6408,6408,5121,faceCv)},
   begin(eye,at){const d=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(!w||!h)return false;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);gl.clear(16640);this.vp=mul(persp(1.15,w/h,.3,900),lookAt(eye,at));gl.uniformMatrix4fv(uVP,false,this.vp);return true},
   /* pose: {swing, jump} */
-  part(q,hi){const c=rgb(q.c);draw(shapes[q.s],partM(q),hi?c.map(v=>Math.min(1,v*.8+.3)):c,q.s==='box'?2:0)},
+  part(q,hi){const c=rgb(q.c);draw(shapes[q.s],partM(q),hi?c.map(v=>Math.min(1,v*.8+.3)):c,q.s==='box'&&!q.smooth?2:0)},
   item(base,it,hi=-1){const a=ANCHOR[it.cat];it.parts.forEach((p,i)=>{const r=p.r.map(v=>v*Math.PI/180);let M=mul(base,T(a[0]+p.p[0],a[1]+p.p[1],a[2]+p.p[2]));M=mul(M,mul(RY(r[1]),mul(RX(r[0]),RZ(r[2]))));const c=rgb(p.c);if(p.s==='mesh'){for(const g of buffers(p)){const k=g.c.map((v,j)=>Math.min(1,v*c[j]+(i===hi?.18:0)));const tx=g.t&&peerFace(g.t);if(tx)gl.bindTexture(3553,tx);draw(g.m,mul(M,S(...p.d)),k,tx?3:0)}return}draw(shapes[p.s],mul(M,S(...p.d)),i===hi?c.map(v=>Math.min(1,v+.18)):c)})},
   /* look: {colors, face (peer image), items}; omitted means me */
   character(base,pose,look){
@@ -721,14 +721,14 @@ let sendErr='';
 function joinPlace(kind){leavePlace();myFace=smallFace();myChat=null;sendErr='';
  if(room){place={peers:()=>room.peers().filter(p=>p.presence?.g===kind),
    presence:state=>{if(JSON.stringify(state).length>3800)state={...state,face:null};return room.presence({...state,g:kind}).then(()=>sendErr='',e=>sendErr=String(e?.code||'error'))},
-   leave:()=>room.presence({g:null,x:null,y:null,z:null,face:null,m:null,pj:null,tl:null,dr:null})};
+   leave:()=>room.presence({g:null,x:null,y:null,z:null,face:null,m:null,pj:null,tl:null,dr:null,sh:null})};
   chat('','Connected. Players in this place will appear.')}
  net()}
 function leavePlace(){joinNo++;if(place){place.leave().catch(()=>{});place=null}others.clear();document.querySelectorAll('.ptag').forEach(e=>e.remove())}
 function net(){const n=others.size,text=!room?'Playing solo: could not reach the server':!place?'':room.connected?.()===false?'Reconnecting...':sendErr?'Online problem: '+sendErr:n?n+' other player'+(n>1?'s':'')+' here':'Online. No one else is in this game yet',box=$('online');if(box.textContent!==text)box.textContent=text}
 function sendMe(now){if(!place||!session||now-sentAt<90)return;sentAt=now;const p=G.p;
  const items=CATS.map(c=>av.equip[c]||'');
- place.presence({n:session,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),f:+p.face.toFixed(2),s:+p.swing.toFixed(2),j:!p.ground&&Math.abs(p.vy)>4,d:!!p.dead,dr:G.car?[G.cars.indexOf(G.car),...[G.car.x,G.car.y,G.car.z,G.car.h,G.car.tp,G.car.tr].map(v=>+v.toFixed(2))]:0,co:G.coil,sw:G.swings,pj:G.sent.filter(e=>performance.now()-e.born<1500).map(e=>e.data),tl:G.coil==='tool'&&G.hand?[G.hand.c,...G.hand.p,...G.hand.r,G.hand.hidden?1:0]:0,c:Object.keys(DEF).map(k=>av.colors[k]),face:myFace,eq:items,m:myChat}).catch(()=>{})}
+ place.presence({n:session,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),f:+p.face.toFixed(2),s:+p.swing.toFixed(2),j:!p.ground&&Math.abs(p.vy)>4,d:!!p.dead,sh:G.ship?[...[G.ship.x,G.ship.y,G.ship.z,G.ship.yaw+G.ship.h,G.ship.tp,G.ship.tr].map(v=>+v.toFixed(2)),G.car===G.ship?1:0,Math.abs(G.ship.v)>2?1:0]:0,dr:G.car&&!G.car.shuttle?[G.cars.indexOf(G.car),...[G.car.x,G.car.y,G.car.z,G.car.h,G.car.tp,G.car.tr].map(v=>+v.toFixed(2))]:0,co:G.coil,sw:G.swings,pj:G.sent.filter(e=>performance.now()-e.born<1500).map(e=>e.data),tl:G.coil==='tool'&&G.hand?[G.hand.c,...G.hand.p,...G.hand.r,G.hand.hidden?1:0]:0,c:Object.keys(DEF).map(k=>av.colors[k]),face:myFace,eq:items,m:myChat}).catch(()=>{})}
 function updateOthers(dt){
  const seen=new Set();let changed=false;
  for(const peer of place?place.peers():[]){const q=peer.presence;if(peer.sameTab||!okName(q.n)||blocked(q.n)||![q.x,q.y,q.z,q.f].every(Number.isFinite))continue;
@@ -740,6 +740,10 @@ function updateOthers(dt){
   if(o.coil==='tool'){const a=Array.isArray(q.tl)?q.tl:[],n=(i,m)=>Math.max(-m,Math.min(m,Number(a[i])||0));o.hand={c:/^#[0-9a-f]{6}$/i.test(a[0])?a[0]:'',p:[1,2,3].map(i=>n(i,6)),r:[4,5,6].map(i=>n(i,360)),hidden:a[7]===1}}
   if(o.sw!==undefined&&q.sw!==o.sw)o.swingT=.4;o.sw=q.sw;
   if(usesTools(q.n)&&Array.isArray(q.pj)){const seen=o.seenShots||(o.seenShots=new Set);for(const d of q.pj.slice(0,8))if(Array.isArray(d)&&!seen.has(d[1])){seen.add(d[1]);addShot(d,false)}};o.swing=num(q.s,-2,2,0);o.jump=!!q.j;o.dead=!!q.d;
+  o.inShip=false;const sh=isOwner(q.n)&&Array.isArray(q.sh)&&q.sh.length===8&&q.sh.every(Number.isFinite)?q.sh:null;
+  if(sh){let c=G.ghosts.get(peer.peer);const fresh=!c;if(fresh){c=makeShuttle(0,0,0,0);c.x=sh[0];c.y=sh[1];c.z=sh[2];G.ghosts.set(peer.peer,c)}
+   const t=fresh?1:k,clampTo=(v,m)=>Math.max(-m,Math.min(m,v));for(const[n,i]of[['x',0],['y',1],['z',2]])c[n]+=(clampTo(sh[i],600)-c[n])*t;
+   const h=sh[3]-c.yaw;c.h+=Math.atan2(Math.sin(h-c.h),Math.cos(h-c.h))*t;c.tp=clampTo(sh[4],.6);c.tr=clampTo(sh[5],.6);c.thrust=!!sh[7];o.inShip=!!sh[6];placeCar(c)}else G.ghosts.delete(peer.peer);
   o.sit=false;if(Array.isArray(q.dr)&&q.dr.every(Number.isFinite)){const c=G.cars?.[q.dr[0]];if(c&&G.car!==c){o.sit=true;const far=c.remote<=clock,k2=far?1:k;c.remote=clock+1;[c.x,c.y,c.z]=[c.x,c.y,c.z].map((v,i)=>v+(Math.max(-600,Math.min(600,q.dr[i+1]))-v)*k2);c.h+=Math.atan2(Math.sin(q.dr[4]-c.h),Math.cos(q.dr[4]-c.h))*k2;c.v=0;c.tp=Math.max(-.6,Math.min(.6,q.dr[5]||0));c.tr=Math.max(-.6,Math.min(.6,q.dr[6]||0));placeCar(c)}}
   if(q.m&&q.m.i!==o.seq){o.seq=q.m.i;o.say=String(q.m.t).slice(0,80);o.bubble=6;chat(q.n,o.say);o.sig=''}
   if(o.bubble>0&&(o.bubble-=dt)<=0)o.sig='';
@@ -747,7 +751,7 @@ function updateOthers(dt){
   if(sig!==o.sig){if(o.name!==q.n)changed=true;o.sig=sig;o.name=q.n;o.tag.innerHTML='';if(o.bubble>0){const s=document.createElement('span');s.className='bub';s.textContent=o.say;o.tag.append(s,document.createElement('br'))}const n=document.createElement('span');setName(n,q.n);o.tag.append(n)}
   o.look={colors:Object.fromEntries(Object.keys(DEF).map((k,i)=>[k,/^#[0-9a-f]{6}$/i.test(q.c?.[i])?q.c[i]:DEF[k]])),face:typeof q.face==='string'&&q.face.startsWith('data:image/png;base64,')?q.face:'',items:equipped(Object.fromEntries(CATS.map((c,i)=>[c,q.eq?.[i]])),q.n)};
  }
- for(const[id,o]of others)if(!seen.has(id)){o.tag.remove();others.delete(id);changed=true;chat('',o.name+' left.')}
+ for(const[id,o]of others)if(!seen.has(id)){G.ghosts.delete(id);o.tag.remove();others.delete(id);changed=true;chat('',o.name+' left.')}
  if(changed)board();
 }
 async function connectRoom(){try{const r=await window.claude?.use?.('room');if(!r)return;room=r;announce();r.onPeers?.(()=>refreshSocial(),()=>{});if(G&&G.kind!=='test')joinPlace(G.kind)}catch(e){}}
@@ -755,7 +759,7 @@ async function connectRoom(){try{const r=await window.claude?.use?.('room');if(!
 /* ---------- games made in Studio ---------- */
 let localGames=read('rb_games',{}),sharedGames={};
 const COL=/^#[0-9a-f]{6}$/i,PSHAPES=['box','ball','tube','wedge','cone'];
-const cleanPart=q=>({s:PSHAPES.includes(q?.s)?q.s:'box',p:vec(q?.p,-500,500,0),d:vec(q?.d,1,200,2),r:vec(q?.r,-180,180,0),c:COL.test(q?.c)?q.c:'#a3a2a5',k:['kill','win','spawn','check','bounce','speed','seat','car','npc'].includes(q?.k)?q.k:'',...(q?.k==='npc'?{s:'box',d:[2,5,2],nm:String(q.nm||'NPC').slice(0,16),job:q.job==='monster'?'monster':'talk',anim:['walk','run'].includes(q.anim)?q.anim:'stand',text:String(q.text||'').slice(0,300),dmg:num(q.dmg,1,100,20)}:{}),...(q?.k==='seat'?{fly:['plane','jet','ship'].includes(q.fly)?q.fly:'',sp:num(q.sp,10,['plane','jet','ship'].includes(q.fly)?200:80,40)}:{}),...(typeof q?.code==='string'&&q.code.trim()?{code:q.code.slice(0,600)}:{})});
+const cleanPart=q=>({s:PSHAPES.includes(q?.s)?q.s:'box',p:vec(q?.p,-500,500,0),d:vec(q?.d,1,200,2),r:vec(q?.r,-180,180,0),c:COL.test(q?.c)?q.c:'#a3a2a5',k:['kill','win','spawn','check','bounce','speed','seat','car','npc'].includes(q?.k)?q.k:'',...(q?.k==='npc'?{s:'box',d:[2,5,2],nm:String(q.nm||'NPC').slice(0,16),job:q.job==='monster'?'monster':'talk',anim:['walk','run'].includes(q.anim)?q.anim:'stand',text:String(q.text||'').slice(0,300),dmg:num(q.dmg,1,100,20)}:{}),...(q?.k==='seat'?{fly:['plane','jet'].includes(q.fly)?q.fly:'',sp:num(q.sp,10,['plane','jet'].includes(q.fly)?200:80,40)}:{}),...(typeof q?.code==='string'&&q.code.trim()?{code:q.code.slice(0,600)}:{})});
 const cleanGame=g=>g&&Array.isArray(g.parts)?{name:String(g.name||'My Game').slice(0,24),by:okName(g.by)?g.by:'?',parts:g.parts.slice(0,200).map(cleanPart)}:null;
 function allGames(){const m={};for(const src of[localGames,...Object.values(sharedGames)])for(const[id,raw]of Object.entries(src||{})){const g=cleanGame(raw);if(g&&/^[a-z0-9]{6,20}$/.test(id)&&!removed[id]&&!localMod[id]?.removed&&!blocked(g.by))m[id]=g}return m}
 async function pushGames(change){if(!db||!uid)return false;try{const next={...(sharedGames[uid]||{})};change(next);await db.doc('games/'+uid).set({list:next});sharedGames[uid]=next;return true}catch(e){return false}}
@@ -811,27 +815,29 @@ function moveCustom(p,dx,dz,dt){const N=4,h=dt/N;
 const turn=(v,a)=>[v[0]*Math.cos(a)+v[2]*Math.sin(a),v[1],v[2]*Math.cos(a)-v[0]*Math.sin(a)];
 function carGroups(parts){const m=new Map(parts.filter(q=>q.k==='seat').map(q=>[q,[q]]));
  for(const q of parts){if(q.k!=='car')continue;let best=null,d=24;for(const seat of m.keys()){const k=Math.hypot(...add3(q.p,seat.p,-1));if(k<d){d=k;best=seat}}if(best)m.get(best).push(q)}return m}
-function startCars(){G.car=null;G.carWait=0;G.cars=[];if(!G.custom)return;
- for(const[seat,parts]of carGroups(G.W)){const f=axesOf(seat)[2],yaw=Math.atan2(f[0],f[2]);let front=1,back=-1,w=1,bottom=-.3;
+function makeCar(seat,parts){const f=axesOf(seat)[2],yaw=Math.atan2(f[0],f[2]);let front=1,back=-1,w=1,bottom=-.3;
   for(const q of parts)for(let n=0;n<8;n++){let c=q.p;for(let i=0;i<3;i++)c=add3(c,q.axes[i],q.d[i]/2*(n>>i&1?1:-1));const rel=turn(add3(c,seat.p,-1),-yaw);
    front=Math.max(front,rel[2]);back=Math.min(back,rel[2]);w=Math.max(w,Math.abs(rel[0]));bottom=Math.min(bottom,rel[1])}
   const car={seat,yaw,front,back,w,bottom,fly:seat.fly||'',tp:0,tr:0,sp:seat.sp||40,v:0,vy:0,h:0,x:seat.p[0],y:seat.p[1],z:seat.p[2],boost:0,remote:0,home:parts.map(q=>({q,o:add3(q.p,seat.p,-1),r:[...q.r]}))};
-  car.start=[car.x,car.y,car.z];for(const q of parts)q.car=car;G.cars.push(car)}}
+  car.start=[car.x,car.y,car.z];for(const q of parts)q.car=car;return car}
+function startCars(){G.car=null;G.carWait=0;G.cars=[];G.ship=null;G.ghosts=new Map;if(!G.custom)return;
+ for(const[seat,parts]of carGroups(G.W))G.cars.push(makeCar(seat,parts))}
 /* flyers also tip their nose and bank, around the vehicle's own axes */
 function placeCar(c){const R=c.fly?mul(RY(c.yaw+c.h),mul(RX(-c.tp),mul(RZ(c.tr),RY(-c.yaw)))):RY(c.h);
  for(const{q,o,r}of c.home){q.p=add3([c.x,c.y,c.z],[0,1,2].map(i=>R[i]*o[0]+R[4+i]*o[1]+R[8+i]*o[2]));q.r=toAngles(mul(R,rotM(r)));reshape(q)}}
 function resetCar(c){[c.x,c.y,c.z]=c.start;c.h=c.v=c.vy=c.boost=c.tp=c.tr=0;placeCar(c)}
-function leaveCar(){const c=G.car;if(!c)return;G.car=null;G.carWait=1.2;const p=G.p,side=turn([1,0,0],c.yaw+c.h);p.x=c.x+side[0]*(c.w+1.5);p.z=c.z+side[2]*(c.w+1.5);p.y=c.y+1;p.vy=30;p.ground=false}
+function leaveCar(){const c=G.car;if(!c)return;G.car=null;G.carWait=1.2;const p=G.p,side=turn([1,0,0],c.yaw+c.h),off=c.shuttle?9:c.w+1.5;p.x=c.x+side[0]*off;p.z=c.z+side[2]*off;p.y=c.y+1;p.vy=30;p.ground=false}
 function enterCar(c){if(G.car||c.remote>clock||G.p.dead)return;G.car=c;G.under=null;jumpHeld=false;keys.Space=false;chat('',c.fly?'Push up to fly, left and right to turn. Hold Up or Down to change height. Get out to leave.':'Push up to drive, left and right to steer. Jump to get out.')}
-const nearCar=()=>G.cars?.find(c=>!(c.remote>clock)&&Math.hypot(G.p.x-c.x,G.p.z-c.z)<Math.max(7,c.w+3)&&Math.abs(G.p.y-c.y)<8);
-function castSolid(e,dir){let best=null;for(const q of G.W){if(q.car||q.hidden||q.ghost)continue;const t=rayPart(e,dir,q);if(t>=0&&(!best||t<best.t))best={t,q}}return best}
+const nearCar=()=>G.cars?.find(c=>c.shuttle?Math.hypot(G.p.x-c.x+Math.sin(c.yaw+c.h)*22,G.p.z-c.z+Math.cos(c.yaw+c.h)*22)<44&&G.p.y>c.y+c.bottom-6&&G.p.y<c.y+10:!(c.remote>clock)&&Math.hypot(G.p.x-c.x,G.p.z-c.z)<Math.max(7,c.w+3)&&Math.abs(G.p.y-c.y)<8);
+function rayBox(e,dir,b){let lo=0,hi=1e9;const c=[b.x,b.y,b.z],d=[b.sx,b.sy,b.sz];for(let i=0;i<3;i++){const inv=1/(dir[i]||1e-9);let a=(c[i]-d[i]/2-e[i])*inv,z=(c[i]+d[i]/2-e[i])*inv;if(a>z)[a,z]=[z,a];lo=Math.max(lo,a);hi=Math.min(hi,z)}return lo<=hi?lo:-1}
+function castSolid(e,dir){let best=null;for(const q of G.W){if(q.car||q.hidden||q.ghost)continue;const t=q.axes?rayPart(e,dir,q):rayBox(e,dir,q);if(t>=0&&(!best||t<best.t))best={t,q}}return best}
 function carHit(c,q){if(G.car!==c)return;if(q.prog)touched(q);
  if(q.k==='kill')die();else if(q.k==='win')finish();else if(q.k==='speed')c.boost=3;else if(q.k==='bounce')c.vy=60;else if(q.k==='check'&&G.check!==q){G.check=q;chat('','Checkpoint saved.')}}
 const FLY={plane:{climb:22,accel:30,turn:1.5,lift:18},jet:{climb:38,accel:65,turn:1.7,lift:30},ship:{climb:30,accel:45,turn:2.2,lift:0}};
 const toward=(v,to,by)=>v+Math.max(-by,Math.min(by,to-v));
 function flyCar(c,dt,gas,steer){const driven=G.car===c,F=FLY[c.fly],old=[c.x,c.y,c.z,c.h,c.tp,c.tr],lift=driven?G.lift||0:0,ship=c.fly==='ship';
  const want=driven?(gas>0?gas*c.sp:ship?gas*c.sp*.4:0):0;c.v=toward(c.v,want,(Math.abs(want)>Math.abs(c.v)||c.ground?F.accel:ship?30:12)*dt);
- if(driven&&(ship||Math.abs(c.v)>.5))c.h-=steer*F.turn*dt*(ship?1:Math.min(1,Math.abs(c.v)/14));
+ if(driven&&(ship||Math.abs(c.v)>.5))c.h-=steer*(c.turn||F.turn)*dt*(ship?1:Math.min(1,Math.abs(c.v)/14));
  const a=c.yaw+c.h,f=turn([0,0,1],a),side=turn([1,0,0],a);
  if(Math.abs(c.v)>.05){const s=Math.sign(c.v),reach=(s>0?c.front:-c.back)+Math.abs(c.v)*dt;let wall=null;
   for(const off of[-c.w*.5,0,c.w*.5]){const hit=castSolid([c.x+side[0]*off,c.y+c.bottom+1.4,c.z+side[2]*off],[f[0]*s,0,f[2]*s]);if(hit&&hit.t<reach){wall=hit.q;break}}
@@ -839,6 +845,8 @@ function flyCar(c,dt,gas,steer){const driven=G.car===c,F=FLY[c.fly],old=[c.x,c.y
  /* planes need speed to rise and sink when too slow; a spaceship hovers; an empty flyer comes down */
  const fast=ship||c.v>=F.lift,target=!driven?-20:lift>0?(fast?F.climb:0):lift<0?-F.climb:fast?0:-14;
  c.vy=toward(c.vy,target,70*dt);c.y=Math.min(450,c.y+c.vy*dt);
+ /* an empty shuttle settles no lower than where it appeared, so it cannot drop out of the map */
+ if(c.shuttle&&!driven&&c.y<c.start[1]){c.y=c.start[1];c.vy=0}
  let top=null,under=null;
  for(const[along,off]of[[0,0],[c.front*.6,0],[c.back*.6,0]]){const e=[c.x+f[0]*along,c.y+c.bottom+2,c.z+f[2]*along],hit=castSolid(e,[0,-1,0]);
   if(hit&&hit.t>0&&(top===null||e[1]-hit.t>top)){top=e[1]-hit.t;under=hit.q}}
@@ -911,6 +919,37 @@ function openTalk(n,lines){lines=(lines||n.text.split(/\n|\|/)).map(l=>l.trim())
 function closeTalk(){talking=null;$('dlg').classList.add('hide')}
 $('talk').onclick=()=>{if(G?.talkTo)openTalk(G.talkTo);$('talk').blur()};
 $('dlgnext').onclick=()=>{if(!talking)return;if(++talking.i<talking.lines.length)showLine();else closeTalk();$('dlgnext').blur()};
+
+/* ---------- the owner's space shuttle: one per game, spawned from the top bar ---------- */
+function shuttleParts(){const W='#f2f3f3',K='#1b2a35',G2='#6d7b85',RED='#c4281c',BLUE='#0d69ac',out=[];
+ const add=(s,p,d,c,r=[0,0,0])=>out.push({s,p,d,r,c,k:'car',smooth:true});
+ add('tube',[0,7,0],[9,44,9],W,[90,0,0]);add('box',[0,3,-1],[8,1.4,44],K);
+ add('cone',[0,7,27.5],[9,11,9],W,[90,0,0]);add('cone',[0,7,31.2],[3.4,4.2,3.4],K,[90,0,0]);
+ for(const x of[-1.3,1.3])add('box',[x,11,23],[2,.6,2.4],K,[22,0,0]);
+ for(const x of[-3,3])add('box',[x,10.1,23],[1.6,.6,2.2],K,[22,0,x<0?35:-35]);
+ for(let i=0;i<5;i++)add('box',[0,4.2,-15.5+i*5],[2*(22-i*3.5),1.1,5],W);
+ for(const x of[-1,1]){add('box',[13.25*x,4.2,-2.7],[1.6,1.2,30.5],K,[0,-35*x,0]);add('box',[13*x,4.2,-18.2],[17,1.25,1],G2)}
+ add('box',[0,13,-17],[1.1,4,9],W);add('box',[0,16.5,-19],[1.1,3,7],W);add('box',[0,19.5,-20.5],[1.1,3,5],K);
+ for(const x of[-3.2,3.2]){add('tube',[x,11,-18],[3.4,9,3.4],W,[90,0,0]);add('cone',[x,11,-12],[3.4,3,3.4],K,[90,0,0])}
+ for(const[x,y]of[[0,9.4],[-2.4,5.6],[2.4,5.6]])add('cone',[x,y,-23.6],[3.8,4.4,3.8],G2,[90,0,0]);
+ add('box',[0,11.5,0],[.3,.2,30],G2);for(const z of[-10,0,10])add('box',[0,11.45,z],[5,.2,.3],G2);
+ for(const x of[-1,1]){add('box',[4.4*x,7.4,-5],[.4,2.8,5],RED);for(const y of[6.6,7.4,8.2])add('box',[4.45*x,y,-5],[.42,.4,5],W);add('box',[4.5*x,8.1,-5+1.3*x],[.42,1.4,2.4],BLUE)}
+ for(const[x,z]of[[-5,-10],[5,-10],[0,19]]){add('box',[x,2.2,z],[.6,2.2,.6],G2);add('tube',[x,1.1,z],[2.2,1.3,2.2],K,[0,0,90])}
+ return out}
+function makeShuttle(x,y,z,h){const put=q=>{const p=add3([x,y,z],turn(q.p,h));const o={...q,p,r:toAngles(mul(RY(h),rotM(q.r)))};o.axes=axesOf(o);o.reach=Math.hypot(...o.d)/2;return o};
+ const seat=put({s:'box',p:[0,9,22],d:[2,.6,2],r:[0,0,0],c:'#1b2a35',k:'seat',fly:'ship',sp:90,smooth:true}),parts=shuttleParts().map(put),c=makeCar(seat,[seat,...parts]);
+ c.shuttle=true;c.turn=1;c.parts=parts;return c}
+function shipButton(){const b=$('shipbtn');b.classList.toggle('hide',!canModerate());b.textContent=G?.ship?'Delete Spaceship':'Spawn Spaceship'}
+$('shipbtn').onclick=()=>{$('shipbtn').blur();if(!G||!canModerate()||G.p.dead)return;
+ if(G.ship){if(G.car===G.ship)leaveCar();G.cars.splice(G.cars.indexOf(G.ship),1);G.ship=null;chat('','Spaceship deleted.')}
+ else{const p=G.p,h=G.yaw+Math.PI,f=turn([0,0,1],h),x=p.x+f[0]*38,z=p.z+f[2]*38;
+  G.ship=makeShuttle(x,p.y,z,h);G.cars.push(G.ship);chat('','Spaceship spawned. Walk up to it and tap Fly.')}
+ shipButton()};
+function drawShip(c,thrust){for(const q of c.parts)view.part(q);
+ if(!thrust)return;const a=c.yaw+c.h,f=turn([0,0,1],a),side=turn([1,0,0],a);
+ /* engine flames, flickering behind the three nozzles */
+ for(const[x,y]of[[0,9.4],[-2.4,5.6],[2.4,5.6]])for(let i=0;i<3;i++){const back=-48-i*2.6,up=y-9-c.tp*46;view.ball(c.x+f[0]*back+side[0]*x,c.y+up,c.z+f[2]*back+side[2]*x,2.6-i*.6+Math.random()*.5,i?'#da8541':'#f5cd30',.85-i*.25)}}
+function drawShips(){if(G.ship)drawShip(G.ship,Math.abs(G.ship.v)>2);for(const c of G.ghosts.values())drawShip(c,c.thrust)}
 
 /* ---------- Studio editor ---------- */
 const starter=()=>({name:'My Game',parts:[{s:'box',p:[0,-1,0],d:[64,2,64],r:[0,0,0],c:'#4b974b',k:''},{s:'box',p:[0,.5,0],d:[8,1,8],r:[0,0,0],c:'#a3a2a5',k:'spawn'}]});
@@ -1000,7 +1039,7 @@ const npcSet=(id,key,read)=>$(id).onchange=e=>{const q=selPart();if(q?.k!=='npc'
 npcSet('nname','nm',v=>v.trim().slice(0,16)||'NPC');npcSet('njob','job');npcSet('nanim','anim');npcSet('ndmg','dmg',v=>Math.max(1,Math.min(100,Number(v)||20)));npcSet('ntext','text');
 $('ntext').oninput=e=>{const q=selPart();if(q?.k==='npc'){q.text=e.target.value;keepG()}};
 $('snpcadd').onclick=()=>{addPart({s:'box',p:[Math.round(scam.t[0])+6,Math.max(2.5,Math.round(scam.t[1])+2.5),Math.round(scam.t[2])],d:[2,5,2],r:[0,0,0],c:'#0d69ac',k:'npc',nm:'NPC',job:'talk',anim:'stand',text:'Hello!',dmg:20});$('smsg').textContent='NPC added. Set what it does below, or tap Code this part.'};
-$('sfly').onchange=e=>{const q=selPart();if(q?.k!=='seat')return;mark();q.fly=e.target.value;q.sp=q.fly?{plane:60,jet:130,ship:70}[q.fly]:40;keepG();syncSel()};
+$('sfly').onchange=e=>{const q=selPart();if(q?.k!=='seat')return;mark();q.fly=e.target.value;q.sp=q.fly?{plane:60,jet:130}[q.fly]:40;keepG();syncSel()};
 /* ready-made flyers: a seat plus body parts around it, wheels or legs resting at height 0 */
 const W='#f2f3f3',D='#1b2a35',RED='#c4281c',GR='#a3a2a5',BL='#0d69ac',YE='#f5cd30';
 const FLYERS={
@@ -1008,10 +1047,7 @@ const FLYERS={
   ['tube',[-1.8,.7,2],[1.4,.6,1.4],D,[0,0,90]],['tube',[1.8,.7,2],[1.4,.6,1.4],D,[0,0,90]],['tube',[0,.7,-4.5],[1.4,.6,1.4],D,[0,0,90]],['box',[0,4.3,2],[2.2,1.2,.2],BL]]},
  jet:{sp:130,seat:[0,3.7,1],parts:[['box',[0,2.2,0],[2.6,2,12],GR],['cone',[0,2.2,8],[2.6,4,2.6],D,[90,0,0]],['box',[-4.4,2,-1.6],[7,.35,3],GR,[0,-28,0]],['box',[4.4,2,-1.6],[7,.35,3],GR,[0,28,0]],
   ['box',[-1.3,4.2,-5],[.3,2.6,2],D,[0,0,14]],['box',[1.3,4.2,-5],[.3,2.6,2],D,[0,0,-14]],['tube',[-1,2.2,-6.6],[1.6,1.6,1.6],D,[90,0,0]],['tube',[1,2.2,-6.6],[1.6,1.6,1.6],D,[90,0,0]],
-  ['ball',[-1,2.2,-7.6],[1.1,1.1,1.1],'#da8541'],['ball',[1,2.2,-7.6],[1.1,1.1,1.1],'#da8541'],['tube',[-1.2,.6,0],[1.2,.6,1.2],D,[0,0,90]],['tube',[1.2,.6,0],[1.2,.6,1.2],D,[0,0,90]],['tube',[0,.6,4.5],[1.2,.6,1.2],D,[0,0,90]],['box',[0,3.8,3],[1.8,1.1,.2],BL]]},
- ship:{sp:70,seat:[0,4,0],parts:[['ball',[0,2.4,0],[14,3.4,14],GR],['tube',[0,2.4,0],[15,.5,15],D],['box',[0,4.3,2.2],[2.6,1.4,.3],BL],['tube',[0,.9,0],[4,.8,4],BL],
-  ['box',[-4,.8,3],[.6,1.6,.6],D],['box',[4,.8,3],[.6,1.6,.6],D],['box',[-4,.8,-3],[.6,1.6,.6],D],['box',[4,.8,-3],[.6,1.6,.6],D],
-  ['ball',[0,2.4,7.4],[1,1,1],YE],['ball',[0,2.4,-7.4],[1,1,1],RED],['ball',[7.4,2.4,0],[1,1,1],'#4b974b'],['ball',[-7.4,2.4,0],[1,1,1],'#4b974b']]}};
+  ['ball',[-1,2.2,-7.6],[1.1,1.1,1.1],'#da8541'],['ball',[1,2.2,-7.6],[1.1,1.1,1.1],'#da8541'],['tube',[-1.2,.6,0],[1.2,.6,1.2],D,[0,0,90]],['tube',[1.2,.6,0],[1.2,.6,1.2],D,[0,0,90]],['tube',[0,.6,4.5],[1.2,.6,1.2],D,[0,0,90]],['box',[0,3.8,3],[1.8,1.1,.2],BL]]}};
 function addFlyer(kind){const F=FLYERS[kind];if(draftGame.parts.length+F.parts.length+1>200)return $('smsg').textContent='Not enough room: 200 parts is the limit.';
  mark();const x=Math.round(scam.t[0])+14,y=Math.max(0,Math.round(scam.t[1])),z=Math.round(scam.t[2]),at=draftGame.parts.length,put=p=>[x+p[0],y+p[1],z+p[2]];
  draftGame.parts.push({s:'box',p:put(F.seat),d:[2,.6,2],r:[0,0,0],c:D,k:'seat',fly:kind,sp:F.sp});
@@ -1402,7 +1438,7 @@ function play(kind,tryTool){
  const all=custom?made.parts.map(q=>({...q,p:[...q.p],r:[...q.r],axes:axesOf(q),reach:Math.hypot(...q.d)/2})):world(kind),W=all.filter(q=>q.k!=='npc');
  G={kind,custom,W,npcs:all.filter(q=>q.k==='npc'),check:null,boost:0,coil:tryTool?'tool':'',tool:canTools()&&(tryTool||equipped(av.equip).find(i=>i.cat==='tool'))||null,swings:0,shots:[],sent:[],p:spawn(),yaw:Math.PI,pitch:.35,dist:18,wins:0,falls:0,bubbleT:0};
  $('menu').classList.add('hide');$('client').classList.remove('hide');$('chat').innerHTML='';$('msg').textContent='';$('bubble').classList.add('hide');
- G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();startScripts();startCars();startNpcs();G.p=spawnAt();$('strike').classList.toggle('hide',!canTools());setAir(false);setName($('tname'),session);board();drawCoils();faceDirty=true;
+ G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();startScripts();startCars();startNpcs();G.p=spawnAt();shipButton();$('strike').classList.toggle('hide',!canTools());setAir(false);setName($('tname'),session);board();drawCoils();faceDirty=true;
  if(kind!=='test'&&!tryTool)joinPlace(kind);announce();syncTool();
  chat('','Welcome to RetroBlox, '+session+'!');chat('','Stick or WASD to move. Jump or Space. Drag to turn the camera.');
 }
@@ -1513,16 +1549,16 @@ function frame(t){
  if(faceDirty&&!studioOn){view&&view.setFace();prev&&prev.setFace();mview&&mview.setFace();if(session)myFace=smallFace();faceDirty=false}
  if(G&&view){
   step(dt);updateOthers(dt);showDrive();sendMe(t);net();pdTick(dt);const p=G.p,at=[p.x,p.y+4,p.z];
-  const far=G.car?.fly?Math.max(G.dist,34):G.dist,eye=[at[0]+Math.sin(G.yaw)*Math.cos(G.pitch)*far,at[1]+Math.sin(G.pitch)*far,at[2]+Math.cos(G.yaw)*Math.cos(G.pitch)*far];
+  const far=G.car?.shuttle?Math.max(G.dist,100):G.car?.fly?Math.max(G.dist,34):G.dist,eye=[at[0]+Math.sin(G.yaw)*Math.cos(G.pitch)*far,at[1]+Math.sin(G.pitch)*far,at[2]+Math.cos(G.yaw)*Math.cos(G.pitch)*far];
   if(G.custom){const dir=add3(eye,at,-1);let near=1;for(const q of G.W){if(q.hidden||q.ghost||q.car)continue;const k=rayPart(at,dir,q);if(k>0&&k<near)near=k}if(near<1){const k=Math.max(.12,near-.04);for(let i=0;i<3;i++)eye[i]=at[i]+dir[i]*k}}
   const top=G.air?airCam():null;
   if(view.begin(top?top.eye:eye,top?top.at:at)){
    for(const b of G.W)if(b.hidden)continue;else if(G.custom)view.part(b);else view.draw(view.box,mul(T(b.x,b.y,b.z),S(b.sx,b.sy,b.sz)),b.rgb,2);
-   if(p.dead)view.debris(p.deb);else view.character(mul(T(p.x,p.y,p.z),RY(p.face)),{coil:G.coil,tool:G.tool,hand:G.hand,sw:G.swingT>0?1-G.swingT/.4:0,swing:p.swing,jump:!p.ground&&Math.abs(p.vy)>4,sit:!!G.car});
-   for(const o of others.values()){if(!o.dead)view.character(mul(T(o.x,o.y,o.z),RY(o.f)),{coil:o.coil,tool:o.look.items.find(i=>i.cat==='tool'),hand:o.hand,sw:o.swingT>0?1-o.swingT/.4:0,swing:o.swing,jump:o.jump,sit:o.sit},o.look);
+   if(p.dead)view.debris(p.deb);else if(!G.car?.shuttle)view.character(mul(T(p.x,p.y,p.z),RY(p.face)),{coil:G.coil,tool:G.tool,hand:G.hand,sw:G.swingT>0?1-G.swingT/.4:0,swing:p.swing,jump:!p.ground&&Math.abs(p.vy)>4,sit:!!G.car});
+   for(const o of others.values()){if(!o.dead&&!o.inShip)view.character(mul(T(o.x,o.y,o.z),RY(o.f)),{coil:o.coil,tool:o.look.items.find(i=>i.cat==='tool'),hand:o.hand,sw:o.swingT>0?1-o.swingT/.4:0,swing:o.swing,jump:o.jump,sit:o.sit},o.look);
     const v=view.vp,h=o.y+6,q=v[3]*o.x+v[7]*h+v[11]*o.z+v[15];o.tag.classList.toggle('hide',q<=0||o.dead);
     o.tag.style.left=((v[0]*o.x+v[4]*h+v[8]*o.z+v[12])/q+1)/2*vc.clientWidth+'px';o.tag.style.top=(1-(v[1]*o.x+v[5]*h+v[9]*o.z+v[13])/q)/2*vc.clientHeight+'px'}
-   drawShots();drawNpcs();
+   drawShots();drawNpcs();drawShips();
    if(G.kind==='donate')pdLabels(view.vp);
    const m=view.vp,y=p.y+6,w=m[3]*p.x+m[7]*y+m[11]*p.z+m[15];
    $('tag').classList.toggle('hide',w<=0||!!p.dead);
