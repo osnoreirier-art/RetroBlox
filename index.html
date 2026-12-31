@@ -635,19 +635,19 @@ function renderer(cv){
  gl.enable(2929);gl.enable(3042);gl.blendFunc(770,771);
  function drawNow(m,M,color,mode=0,alpha=1){for(const[k,s]of[['p',3],['n',3],['u',2]]){gl.bindBuffer(34962,m[k]);gl.enableVertexAttribArray(loc[k]);gl.vertexAttribPointer(loc[k],s,5126,false,0,0)}gl.uniformMatrix4fv(uM,false,M);gl.uniform4f(uC,...color,alpha);gl.uniform1i(uMode,mode);gl.drawArrays(4,0,m.count)}
  const uHi=U('hi'),uFog=U('fog'),uLP=U('LP'),uE=U('E');gl.uniform1i(U('shadow'),1);
- let queue=null,sm=null,eyeAt=null;
+ let queue=null,sm=null,eyeAt=null;const SM=/Android/i.test(navigator.userAgent)?1024:2048;
  function draw(m,M,color,mode=0,alpha=1){if(queue)queue.push([m,M,color,mode,alpha,mode===1||mode===3?gl.getParameter(32873):null]);else drawNow(m,M,color,mode,alpha)}
  function shadowMap(){if(sm)return sm;const p=gl.createProgram();
   gl.attachShader(p,sh(35633,'attribute vec3 p;uniform mat4 LP,M;void main(){gl_Position=LP*M*vec4(p,1.);}'));
   gl.attachShader(p,sh(35632,'#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvoid main(){vec4 e=fract(gl_FragCoord.z*vec4(1.,255.,65025.,16581375.));gl_FragColor=e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);}'));
   gl.bindAttribLocation(p,loc.p,'p');gl.linkProgram(p);
-  gl.activeTexture(33985);const t=gl.createTexture();gl.bindTexture(3553,t);gl.texImage2D(3553,0,6408,2048,2048,0,6408,5121,null);for(const[k,v]of[[10242,33071],[10243,33071],[10241,9728],[10240,9728]])gl.texParameteri(3553,k,v);gl.activeTexture(33984);
-  const rb=gl.createRenderbuffer();gl.bindRenderbuffer(36161,rb);gl.renderbufferStorage(36161,33189,2048,2048);
+  gl.activeTexture(33985);const t=gl.createTexture();gl.bindTexture(3553,t);gl.texImage2D(3553,0,6408,SM,SM,0,6408,5121,null);for(const[k,v]of[[10242,33071],[10243,33071],[10241,9728],[10240,9728]])gl.texParameteri(3553,k,v);gl.activeTexture(33984);
+  const rb=gl.createRenderbuffer();gl.bindRenderbuffer(36161,rb);gl.renderbufferStorage(36161,33189,SM,SM);
   const fb=gl.createFramebuffer();gl.bindFramebuffer(36160,fb);gl.framebufferTexture2D(36160,36064,3553,t,0);gl.framebufferRenderbuffer(36160,36096,36161,rb);gl.bindFramebuffer(36160,null);
   return sm={p,t,fb,LP:gl.getUniformLocation(p,'LP'),M:gl.getUniformLocation(p,'M')}}
  function flush(){if(!queue)return;const list=queue;queue=null;const s=shadowMap(),a=eyeAt,n=Math.hypot(.4,.9,.55),R=80;
   const o=new Float32Array([1/R,0,0,0,0,1/R,0,0,0,0,-2/399,0,0,0,-401/399,1]),LP=mul(o,lookAt([a[0]+.4/n*200,a[1]+.9/n*200,a[2]+.55/n*200],a));
-  gl.activeTexture(33985);gl.bindTexture(3553,null);gl.bindFramebuffer(36160,s.fb);gl.viewport(0,0,2048,2048);gl.clearColor(1,1,1,1);gl.clear(16640);gl.disable(3042);gl.useProgram(s.p);gl.uniformMatrix4fv(s.LP,false,LP);
+  gl.activeTexture(33985);gl.bindTexture(3553,null);gl.bindFramebuffer(36160,s.fb);gl.viewport(0,0,SM,SM);gl.clearColor(1,1,1,1);gl.clear(16640);gl.disable(3042);gl.useProgram(s.p);gl.uniformMatrix4fv(s.LP,false,LP);
   for(const[m,M,,,alpha]of list){if(alpha<1)continue;gl.bindBuffer(34962,m.p);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,5126,false,0,0);gl.uniformMatrix4fv(s.M,false,M);gl.drawArrays(4,0,m.count)}
   gl.bindFramebuffer(36160,null);gl.bindTexture(3553,s.t);gl.activeTexture(33984);gl.enable(3042);gl.clearColor(0,0,0,0);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(pr);gl.uniformMatrix4fv(uLP,false,LP);
   for(const[m,M,color,mode,alpha,t]of list){if(t)gl.bindTexture(3553,t);drawNow(m,M,color,mode,alpha)}}
@@ -1113,7 +1113,7 @@ function drawShips(cam){const m=G.mission,I=T(0,0,0),orb=(p,d,c)=>view.partAt(I,
   view.character(mul(T(...at),RY(Math.atan2(to[0],to[2]))),{swing:0,climb:t*9},look)}}
 
 /* ---------- badges ---------- */
-const BADGES={owner:['Owner','The owner of RetroBlox'],admin:['Administrator','Reviews games for RetroBlox'],pc:['PC Player','Played RetroBlox on Windows'],welcome:['Welcome','Played your first game'],obby:['Obby Finisher','Finished Sky Obby'],donor:['Generous','Donated RetroBux'],pilot:['Pilot','Flew a plane or jet'],moon:['Moon Walker','Walked on the Moon'],builder:['Builder','Published a game'],friendly:['Friendly','Talked to an NPC'],bitten:['Monster Snack','Got hit by a monster']};
+const BADGES={owner:['Owner','The owner of RetroBlox'],admin:['Administrator','Reviews games for RetroBlox'],pc:['PC Player','Played RetroBlox on Windows'],mobile:['Mobile Player','Played RetroBlox on Android'],welcome:['Welcome','Played your first game'],obby:['Obby Finisher','Finished Sky Obby'],donor:['Generous','Donated RetroBux'],pilot:['Pilot','Flew a plane or jet'],moon:['Moon Walker','Walked on the Moon'],builder:['Builder','Published a game'],friendly:['Friendly','Talked to an NPC'],bitten:['Monster Snack','Got hit by a monster']};
 let localBadges=read('rb_badges',{}),sharedBadges={};
 function badgesOf(n){const k=key(n),all=new Set;for(const list of[localBadges,...Object.values(sharedBadges)])for(const id of(Array.isArray(list?.[k])?list[k]:[]))if(BADGES[id]&&id!=='owner'&&id!=='admin')all.add(id);return[...(isOwner(k)?['owner']:[]),...(isAdmin(k)&&!isOwner(k)?['admin']:[]),...all]}
 let badgeTimer=0;
@@ -1605,18 +1605,19 @@ function board(){const b=$('board');b.innerHTML='';
  const head=document.createElement('div');head.innerHTML='<b>Players</b><span></span>';const pd=G.kind==='donate'?ledger():null,score=n=>{const t=donTotals(pd,n);return t.given+' / '+t.raised};head.lastChild.textContent=pd?'Gave / Got':G.kind!=='base'?'Wins':'Falls';b.append(head);
  const rows=[[session,pd?score(session):G.kind!=='base'?G.wins:G.falls],...[...others.values()].filter(o=>o.name).map(o=>[o.name,pd?score(o.name):'–'])];
  for(const[name,score]of rows){const d=document.createElement('div'),x=document.createElement('button'),y=document.createElement('span');x.type='button';setName(x,name);x.onclick=()=>openProfile(name);y.textContent=score;d.append(x,y);b.append(d)}}
-const WIN=/Windows/i.test(navigator.userAgent);
-let loadUntil=0,loadTimer=0,hiOn=WIN&&read('rb_gfx',true)!==false;
-function loadScreen(kind,name){clearTimeout(loadTimer);loadUntil=0;$('loading').classList.add('hide');if(!WIN)return;
+const WIN=/Windows/i.test(navigator.userAgent),DROID=/Android/i.test(navigator.userAgent),FANCY=WIN||DROID;
+let loadUntil=0,loadTimer=0,hiOn=FANCY&&read('rb_gfx',true)!==false;
+function loadScreen(kind,name){clearTimeout(loadTimer);loadUntil=0;$('loading').classList.add('hide');if(!FANCY)return;
  loadUntil=performance.now()+4000;$('loading').classList.remove('hide');$('loadname').textContent=name;for(const k in keys)keys[k]=false;thumbnail();
  loadTimer=setTimeout(()=>{loadUntil=0;$('loading').classList.add('hide')},4000)}
 /* a real picture of the game being joined, taken from above its spawn */
 function thumbnail(){const c=$('loadthumb'),x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,270);g.addColorStop(0,'#2f74d8');g.addColorStop(1,'#d8eeff');x.fillStyle=g;x.fillRect(0,0,480,270);
  if(!view)return;const at=[G.p.x,G.p.y+2,G.p.z];let R=20;for(const q of G.W){const p=q.p||[q.x,q.y,q.z];R=Math.max(R,Math.hypot(p[0]-at[0],p[2]-at[2]))}R=Math.min(R,55);
- view.hi=hiOn;if(!view.begin([at[0]+R*.6,at[1]+R*.55,at[2]+R*.85],at))return;
+ const cv=view.gl.canvas,k=Math.max(1,Math.min(2.3,1.2*cv.clientHeight/(cv.clientWidth||1)));
+ view.hi=hiOn;view.fog=false;if(!view.begin([at[0]+R*.6*k,at[1]+R*.55*k,at[2]+R*.85*k],at))return;
  for(const b of G.W)if(b.hidden)continue;else if(G.custom)view.part(b);else view.draw(view.box,mul(T(b.x,b.y,b.z),S(b.sx,b.sy,b.sz)),b.rgb,2);
  view.end();const s=view.gl.canvas,w=Math.min(s.width,s.height*16/9),h=w*9/16;x.drawImage(s,(s.width-w)/2,(s.height-h)/2,w,h,0,0,480,270)}
-function showGfx(){$('gfx').classList.toggle('hide',!WIN);$('gfx').textContent='High graphics: '+(hiOn?'On':'Off');$('client').classList.toggle('hi',hiOn)}
+function showGfx(){$('gfx').classList.toggle('hide',!FANCY);$('gfx').textContent='High graphics: '+(hiOn?'On':'Off');$('client').classList.toggle('hi',hiOn)}
 function play(kind,tryTool){
  const made=kind==='test'?cleanGame({...draftGame,by:session}):allGames()[kind],custom=!!made;if(!custom&&kind!=='obby'&&kind!=='donate')kind='base';
  const all=custom?made.parts.map(q=>({...q,p:[...q.p],r:[...q.r],axes:axesOf(q),reach:Math.hypot(...q.d)/2})):world(kind),W=all.filter(q=>q.k!=='npc');
@@ -1625,7 +1626,7 @@ function play(kind,tryTool){
  G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();startScripts();startCars();startNpcs();G.p=spawnAt();shipButton();if(kind!=='test')setTimeout(()=>award('welcome'),600);$('strike').classList.toggle('hide',!canTools());setAir(false);setName($('tname'),session);board();drawCoils();faceDirty=true;
  if(kind!=='test'&&!tryTool)joinPlace(kind);announce();syncTool();
  chat('','Welcome to RetroBlox, '+session+'!');
- showGfx();if(WIN&&kind!=='test')setTimeout(()=>award('pc'),4200);
+ showGfx();if(FANCY&&kind!=='test')setTimeout(()=>award(WIN?'pc':'mobile'),4200);
  if(kind!=='test'&&!tryTool)loadScreen(kind,custom?made.name:kind==='obby'?'Sky Obby':kind==='donate'?'Please Donate':'Home Baseplate');else clearTimeout(loadTimer),$('loading').classList.add('hide'),loadUntil=0;chat('','Stick or WASD to move. Jump or Space. Drag to turn the camera.');
 }
 $('gfx').onclick=()=>{hiOn=!hiOn;write('rb_gfx',hiOn);showGfx()};showGfx();
