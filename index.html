@@ -866,7 +866,7 @@ function leavePlace(){joinNo++;if(place){place.leave().catch(()=>{});place=null}
 function net(){const n=others.size,text=!room?'Playing solo: could not reach the server':!place?'':room.connected?.()===false?'Reconnecting...':sendErr?'Online problem: '+sendErr:n?n+' other player'+(n>1?'s':'')+' here':'Online. No one else is in this game yet',box=$('online');if(box.textContent!==text)box.textContent=text}
 function sendMe(now){if(!place||!session||now-sentAt<90)return;sentAt=now;const p=G.p;
  const items=CATS.map(c=>av.equip[c]||'');
- place.presence({n:session,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),f:+p.face.toFixed(2),s:+p.swing.toFixed(2),j:!p.ground&&Math.abs(p.vy)>4,d:!!p.dead,sh:shipPresence(),dr:G.car?[G.cars.indexOf(G.car),...[G.car.x,G.car.y,G.car.z,G.car.h,G.car.tp,G.car.tr].map(v=>+v.toFixed(2))]:0,co:G.coil,sw:G.swings,pj:G.sent.filter(e=>performance.now()-e.born<1500).map(e=>e.data),tl:G.coil==='tool'&&G.hand?[G.hand.c,...G.hand.p,...G.hand.r,G.hand.hidden?1:0]:0,c:Object.keys(DEF).map(k=>av.colors[k]),face:myFace,eq:items,m:myChat,cr:G.crashOut&&clock-G.crashOut.at<3?[G.crashOut.i,G.crashOut.v,G.crashOut.n]:0}).catch(()=>{})}
+ place.presence({n:session,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),f:+p.face.toFixed(2),s:+p.swing.toFixed(2),j:!p.ground&&Math.abs(p.vy)>4,d:!!p.dead,sh:shipPresence(),dr:G.car?[G.cars.indexOf(G.car),...[G.car.x,G.car.y,G.car.z,G.car.h,G.car.tp,G.car.tr].map(v=>+v.toFixed(2))]:0,co:G.coil,sw:G.swings,pj:G.sent.filter(e=>performance.now()-e.born<1500).map(e=>e.data),tl:G.coil==='tool'&&G.hand?[G.hand.c,...G.hand.p,...G.hand.r,G.hand.hidden?1:0]:0,c:Object.keys(DEF).map(k=>av.colors[k]),face:myFace,eq:items,m:myChat,cr:G.crashOut&&clock-G.crashOut.at<3?[G.crashOut.i,G.crashOut.v,G.crashOut.n,G.crashOut.face]:0}).catch(()=>{})}
 function updateOthers(dt){
  const seen=new Set();let changed=false;
  for(const peer of place?place.peers():[]){const q=peer.presence;if(peer.sameTab||!okName(q.n)||blocked(q.n)||![q.x,q.y,q.z,q.f].every(Number.isFinite))continue;
@@ -874,7 +874,7 @@ function updateOthers(dt){
   if(!o){const tag=document.createElement('div');tag.className='ptag';$('client').append(tag);o={x:q.x,y:q.y,z:q.z,f:q.f,tag,seq:q.m?.i,bubble:0,sig:''};others.set(peer.peer,o);changed=true;chat('',q.n+' joined.')}
   const k=Math.min(1,dt*12);for(const a of'xyz')o[a]+=(q[a]-o[a])*k;o.f+=Math.atan2(Math.sin(q.f-o.f),Math.cos(q.f-o.f))*k;
   if(G.follow&&key(q.n)===G.follow&&!o.dead&&!q.d){G.follow=null;G.p.x=q.x+2.5;G.p.y=q.y+1;G.p.z=q.z;G.p.vy=0}
-  if(Array.isArray(q.cr)&&q.cr.every(Number.isFinite)&&q.cr[2]!==o.crashSeen){o.crashSeen=q.cr[2];const c=G.cars?.[q.cr[0]];if(c&&G.car!==c)crashCar(c,Math.min(200,q.cr[1]))}
+  if(Array.isArray(q.cr)&&q.cr.every(Number.isFinite)&&q.cr[2]!==o.crashSeen){o.crashSeen=q.cr[2];const c=G.cars?.[q.cr[0]];if(c&&G.car!==c)crashCar(c,Math.min(200,q.cr[1]),q.cr[3]<0?-1:q.cr[3]>0?1:0)}
   o.coil=['speed','grav','tool'].includes(q.co)?q.co:'';
   if(o.coil==='tool'){const a=Array.isArray(q.tl)?q.tl:[],n=(i,m)=>Math.max(-m,Math.min(m,Number(a[i])||0));o.hand={c:/^#[0-9a-f]{6}$/i.test(a[0])?a[0]:'',p:[1,2,3].map(i=>n(i,6)),r:[4,5,6].map(i=>n(i,360)),hidden:a[7]===1}}
   if(o.sw!==undefined&&q.sw!==o.sw)o.swingT=.4;o.sw=q.sw;
@@ -969,7 +969,7 @@ function startCars(){G.car=null;G.carWait=0;G.cars=[];if(!G.custom)return;
 /* flyers also tip their nose and bank, around the vehicle's own axes */
 function placeCar(c){const R=c.fly?mul(RY(c.yaw+c.h),mul(RX(-c.tp),mul(RZ(c.tr),RY(-c.yaw)))):RY(c.h);
  for(const{q,o,r}of c.home){q.p=add3([c.x,c.y,c.z],[0,1,2].map(i=>R[i]*o[0]+R[4+i]*o[1]+R[8+i]*o[2]));q.r=toAngles(mul(R,rotM(r)));reshape(q)}}
-function resetCar(c){[c.x,c.y,c.z]=c.start;c.h=c.v=c.vy=c.boost=c.tp=c.tr=0;placeCar(c)}
+function resetCar(c){if(c.saved){for(const o of c.saved){o.q.d=o.d;o.q.hidden=o.hidden}c.saved=c.bits=c.extra=c.cracks=null;c.wreck=0}[c.x,c.y,c.z]=c.start;c.h=c.v=c.vy=c.boost=c.tp=c.tr=0;placeCar(c)}
 function leaveCar(){const c=G.car;if(!c)return;G.car=null;G.carWait=1.2;const p=G.p,side=turn([1,0,0],c.yaw+c.h),off=c.w+1.5;p.x=c.x+side[0]*off;p.z=c.z+side[2]*off;p.y=c.y+1;p.vy=30;p.ground=false}
 function enterCar(c){if(G.car||c.remote>clock||G.p.dead)return;G.car=c;G.under=null;jumpHeld=false;keys.Space=false;if(c.fly)award('pilot');chat('',c.fly?'Push up to fly, left and right to turn. Hold Up or Down to change height. Get out to leave.':'Push up to drive, left and right to steer. Jump to get out.')}
 const nearCar=()=>G.cars?.find(c=>!(c.remote>clock)&&!c.wreck&&Math.hypot(G.p.x-c.x,G.p.z-c.z)<Math.max(7,c.w+3)&&Math.abs(G.p.y-c.y)<8);
@@ -985,7 +985,7 @@ function flyCar(c,dt,gas,steer){const driven=G.car===c,F=FLY[c.fly],old=[c.x,c.y
  const a=c.yaw+c.h,f=turn([0,0,1],a),side=turn([1,0,0],a);
  if(Math.abs(c.v)>.05){const s=Math.sign(c.v),reach=(s>0?c.front:-c.back)+Math.abs(c.v)*dt;let wall=null;
   for(const off of[-c.w*.5,0,c.w*.5]){const hit=castSolid([c.x+side[0]*off,c.y+c.bottom+1.4,c.z+side[2]*off],[f[0]*s,0,f[2]*s]);if(hit&&hit.t<reach){wall=hit.q;break}}
-  if(wall){const hard=Math.abs(c.v);c.v=0;carHit(c,wall);if(driven&&G.car!==c)return;if(driven&&c.crash&&hard>15){crashCar(c,hard);return}}else{c.x=Math.max(-590,Math.min(590,c.x+f[0]*c.v*dt));c.z=Math.max(-590,Math.min(590,c.z+f[2]*c.v*dt))}}
+  if(wall){const hard=Math.abs(c.v);c.v=0;carHit(c,wall);if(driven&&G.car!==c)return;if(driven&&c.crash&&hard>15){crashCar(c,hard,s);return}}else{c.x=Math.max(-590,Math.min(590,c.x+f[0]*c.v*dt));c.z=Math.max(-590,Math.min(590,c.z+f[2]*c.v*dt))}}
  /* planes need speed to rise and sink when too slow; a spaceship hovers; an empty flyer comes down */
  const fast=ship||c.v>=F.lift,target=!driven?-20:lift>0?(fast?F.climb:0):lift<0?-F.climb:fast?0:-14;
  c.vy=toward(c.vy,target,70*dt);c.y=Math.min(450,c.y+c.vy*dt);
@@ -993,23 +993,58 @@ function flyCar(c,dt,gas,steer){const driven=G.car===c,F=FLY[c.fly],old=[c.x,c.y
  for(const[along,off]of[[0,0],[c.front*.6,0],[c.back*.6,0]]){const e=[c.x+f[0]*along,c.y+c.bottom+2,c.z+f[2]*along],hit=castSolid(e,[0,-1,0]);
   if(hit&&hit.t>0&&(top===null||e[1]-hit.t>top)){top=e[1]-hit.t;under=hit.q}}
  c.ground=top!==null&&c.y+c.bottom<=top+.05;
- if(c.ground){const fall=-c.vy;if(driven&&c.crash&&fall>30){c.y=top-c.bottom;crashCar(c,Math.max(fall,Math.abs(c.v)));return}c.y=top-c.bottom;c.vy=Math.max(0,c.vy);carHit(c,under);if(driven&&G.car!==c)return}
+ if(c.ground){const fall=-c.vy;if(driven&&c.crash&&fall>30){c.y=top-c.bottom;crashCar(c,Math.max(fall,Math.abs(c.v)),0);return}c.y=top-c.bottom;c.vy=Math.max(0,c.vy);carHit(c,under);if(driven&&G.car!==c)return}
  if(c.y<-60){resetCar(c);if(driven)die();return}
  c.tp=toward(c.tp,c.ground?0:c.vy/F.climb*.25,dt);c.tr=toward(c.tr,c.ground||!driven?0:steer*.4,dt*1.5);
  if([c.x,c.y,c.z,c.h,c.tp,c.tr].some((v,i)=>Math.abs(v-old[i])>.0005))placeCar(c)}
-/* a hard enough hit breaks the vehicle into its parts; they bounce about, then it rebuilds where it started */
-function crashCar(c,speed){if(!c||c.wreck||!c.crash)return;const driven=G.car===c,f=turn([0,0,1],c.yaw+c.h),rnd=n=>(Math.random()-.5)*n;
- c.wreck=5;c.boom=clock;c.at=[c.x,c.y,c.z];c.v=c.vy=0;c.remote=0;
- c.bits=c.home.map(({q})=>({q,v:[-f[0]*speed*.18+rnd(10+speed*.3),12+Math.random()*(8+speed*.25),-f[2]*speed*.18+rnd(10+speed*.3)],spin:[rnd(500),rnd(500),rnd(500)]}));
- if(!driven)return;const p=G.p;G.car=null;G.carWait=1.5;G.crashOut={i:G.cars.indexOf(c),v:Math.round(speed),n:Date.now(),at:clock};
- p.y+=2;p.vy=38;p.ground=false;G.fling={x:-f[0]*speed*.35,z:-f[2]*speed*.35,t:.8};
+/* a hard hit damages each part the way its material would: metal bends, plastic breaks, wood snaps, glass and neon crack or shatter.
+   face says which end took the hit: 1 front, -1 back, 0 underneath */
+const rnd=n=>(Math.random()-.5)*n;
+function piece(q,at,d,v,extra){const o={s:q.s,c:q.c,mat:q.mat,p:at,d,r:[...q.r],smooth:true,...extra};reshape(o);return{q:o,v,spin:[rnd(420),rnd(420),rnd(420)]}}
+const spot=(q,x,y,z)=>[0,1,2].map(i=>q.p[i]+q.axes[0][i]*x+q.axes[1][i]*y+q.axes[2][i]*z);
+/* star shaped cracks drawn on the faces of a part, in the part's own directions */
+function crackLines(d){const out=[];for(const n of[0,1,2])for(const side of[-1,1]){const u=(n+1)%3,v=(n+2)%3,cu=rnd(d[u]*.5),cv=rnd(d[v]*.5);
+  for(let k=0;k<6;k++){const a=k*1.05+rnd(.7),len=Math.min(d[u],d[v])*(.25+Math.random()*.35),p=[0,0,0],size=[.07,.07,.07],r=[0,0,0];
+   p[n]=side*(d[n]/2+.03);p[u]=Math.max(-d[u]/2,Math.min(d[u]/2,cu+Math.cos(a)*len/2));p[v]=Math.max(-d[v]/2,Math.min(d[v]/2,cv+Math.sin(a)*len/2));size[u]=len;r[n]=a*180/Math.PI;
+   out.push({s:'box',p,d:size,r,c:'#ffffff',smooth:true})}}return out}
+function crashCar(c,speed,face=1){if(!c||c.wreck||!c.crash)return;const driven=G.car===c,f=turn([0,0,1],c.yaw+c.h),dir=face<0?-1:1;
+ c.wreck=9;c.boom=clock;c.v=c.vy=0;c.remote=0;c.bits=[];c.extra=[];c.cracks=[];c.saved=c.home.map(({q})=>({q,d:[...q.d],hidden:q.hidden}));
+ c.slide=face?[-f[0]*dir*speed*.14,-f[2]*dir*speed*.14]:[0,0];
+ const along=c.home.map(({q})=>face?(q.p[0]*f[0]+q.p[2]*f[2])*dir:-q.p[1]),lo=Math.min(...along),hi=Math.max(...along),force=Math.min(1,speed/60);
+ const fly=(k=1)=>[f[0]*dir*speed*.12*k+rnd(8+speed*.2),9+Math.random()*(6+speed*.18),f[2]*dir*speed*.12*k+rnd(8+speed*.2)];
+ c.home.forEach(({q},n)=>{const near=hi-lo<.1?1:(along[n]-lo)/(hi-lo),hit=Math.max(0,(near-.25)/.75)*force,mat=q.mat||'',seat=q.k==='seat';
+  if(mat==='glass'||mat==='neon'){
+   if(!seat&&speed>=30&&near>.3){q.hidden=true;for(let i=0;i<22;i++){const x=rnd(q.d[0]),y=rnd(q.d[1]),z=rnd(q.d[2]),size=.25+Math.random()*.6,d=[size,size*(.4+Math.random()),size];d[[0,1,2].sort((a,b)=>q.d[a]-q.d[b])[0]]=.1;c.bits.push(piece(q,spot(q,x,y,z),d,fly(.7),{s:i%3?'box':'wedge'}))}}
+   else c.cracks.push({q,lines:crackLines(q.d)})}
+  else if(mat==='metal'){
+   /* metal stays on: it dents in, shortens and twists where it was struck */
+   if(hit>0){const want=face?[f[0]*dir,0,f[2]*dir]:[0,-1,0];let ax=0;for(let i=1;i<3;i++)if(Math.abs(dot(q.axes[i],want))>Math.abs(dot(q.axes[ax],want)))ax=i;
+    const d=[...q.d];d[ax]=Math.max(.2,d[ax]*(1-.5*hit));q.d=d;q.p=add3(q.p,want,-hit*1.6);if(!seat)q.r=q.r.map(v=>v+rnd(44*hit));reshape(q);
+    for(let i=0;i<4;i++)c.extra.push({...piece({...q,c:'#ffe066',mat:'neon',s:'box'},spot(q,rnd(q.d[0]),rnd(q.d[1]),rnd(q.d[2])),[.12,.12,.45],fly(1.2)),life:.5})}}
+  else if(mat==='wood'){
+   if(!seat&&hit>.12){const ax=[0,1,2].sort((a,b)=>q.d[b]-q.d[a])[0];q.hidden=true;
+    for(const side of[-1,1]){const d=[...q.d],off=[0,0,0];d[ax]=q.d[ax]*(.5+side*rnd(.2));off[ax]=side*(q.d[ax]-d[ax]/2-q.d[ax]/2+q.d[ax]/2-d[ax]/2+d[ax]/2);off[ax]=side*(q.d[ax]/2-d[ax]/2);
+     const half=piece(q,spot(q,...off),d,fly(.4));half.v[1]*=.5;half.spin=half.spin.map(x=>x*.35);c.bits.push(half)}
+    for(let i=0;i<6;i++){const d=[.14,.14,.14];d[ax]=.7+Math.random()*1.2;c.bits.push(piece(q,spot(q,rnd(q.d[0]*.6),rnd(q.d[1]*.6),rnd(q.d[2]*.6)),d,fly(.8),{s:'box'}))}}}
+  else if(!seat&&hit>.1){
+   /* plastic (and brick): small parts come off whole, big ones lose chunks */
+   const big=Math.max(...q.d)>4;if(!big&&hit>.25)c.bits.push({q,v:fly(),spin:[rnd(420),rnd(420),rnd(420)]});
+   else{const d=[...q.d],ax=[0,1,2].sort((a,b)=>q.d[b]-q.d[a])[0];d[ax]*=1-.3*hit;q.d=d;reshape(q);
+    for(let i=0;i<7;i++){const size=.5+Math.random()*.7;c.bits.push(piece(q,spot(q,rnd(q.d[0]),rnd(q.d[1]),rnd(q.d[2])),[size,size*.7,size],fly(),{s:'box'}))}}}});
+ if(!driven)return;const p=G.p;G.car=null;G.carWait=1.5;G.crashOut={i:G.cars.indexOf(c),v:Math.round(speed),n:Date.now(),face,at:clock};
+ p.y+=2;p.vy=30;p.ground=false;G.fling={x:-f[0]*dir*speed*.25,z:-f[2]*dir*speed*.25,t:.6};
  p.hp=Math.max(0,p.hp-Math.min(90,speed));p.hurtAt=clock;$('hurt').style.opacity=.55;setTimeout(()=>$('hurt').style.opacity=0,200);chat('','CRASH!');if(!p.hp)die()}
-function wreckStep(c,dt){for(const b of c.bits){const q=b.q,v=b.v,half=Math.max(.3,Math.min(...q.d)/2);v[1]-=60*dt;q.p=add3(q.p,v,dt);q.r=q.r.map((r,i)=>r+b.spin[i]*dt);
-  const down=castSolid([q.p[0],q.p[1]+3,q.p[2]],[0,-1,0]);if(down&&down.t>0&&down.t-3<half){q.p[1]+=half-(down.t-3);v[1]=Math.abs(v[1])>6?-v[1]*.35:0;v[0]*=.85;v[2]*=.85;b.spin=b.spin.map(x=>x*.8)}
-  if(q.p[1]<-80){q.p[1]=-80;v[1]=0}reshape(q)}
- if((c.wreck-=dt)<=0){c.wreck=0;c.bits=null;resetCar(c)}}
-function drawCrash(){for(const c of G.cars||[]){const t=clock-c.boom;if(!c.wreck||!(t<.7))continue;
-  for(let i=0;i<7;i++){const d=(2+i%3)*(1+t*3)*(1-t/.7);view.partAt(T(0,0,0),{s:'ball',p:[c.at[0]+Math.sin(i*2.4)*t*9,c.at[1]+(i%3)*t*6,c.at[2]+Math.cos(i*2.4)*t*9],d:[d,d,d],r:[0,0,0],c:i%2?'#ff9a1f':'#ffe066',mat:'neon'})}}}
+function fall(b,dt){const q=b.q,v=b.v,half=Math.max(.08,Math.min(...q.d)/2);if(b.rest)return;v[1]-=60*dt;q.p=add3(q.p,v,dt);q.r=q.r.map((r,i)=>r+b.spin[i]*dt);
+ const down=castSolid([q.p[0],q.p[1]+3,q.p[2]],[0,-1,0]);if(down&&down.t>0&&down.t-3<half){q.p[1]+=half-(down.t-3);v[1]=Math.abs(v[1])>7?-v[1]*.28:0;v[0]*=.82;v[2]*=.82;b.spin=b.spin.map(x=>x*.7);if(!v[1]&&Math.hypot(v[0],v[2])<.6)b.rest=true}
+ if(q.p[1]<-80)b.rest=true;reshape(q)}
+function wreckStep(c,dt){
+ /* whatever is still attached slides back from the hit */
+ if(Math.hypot(...c.slide)>.3){const loose=new Set(c.bits.map(b=>b.q)),move=[c.slide[0]*dt,0,c.slide[1]*dt];for(const{q}of c.home)if(!loose.has(q))q.p=add3(q.p,move);c.slide=c.slide.map(v=>v*Math.max(0,1-dt*5))}
+ for(const b of c.bits)fall(b,dt);for(const b of c.extra){fall(b,dt);b.life-=dt}c.extra=c.extra.filter(b=>b.life>0);
+ if((c.wreck-=dt)<=0)resetCar(c)}
+function drawCrash(){for(const c of G.cars||[]){if(!c.wreck)continue;
+  for(const b of c.bits)if(!c.home.some(h=>h.q===b.q))view.part(b.q);for(const b of c.extra)view.part(b.q);
+  for(const{q,lines}of c.cracks){const M=mul(T(...q.p),rotM(q.r));for(const l of lines)view.partAt(M,l)}}}
 function driveCar(c,dt,gas,steer){if(c.wreck)return wreckStep(c,dt);if(c.remote>clock)return;if(c.fly)return flyCar(c,dt,gas,steer);
  const driven=G.car===c,old=[c.x,c.y,c.z,c.h];c.boost=Math.max(0,c.boost-dt);
  const target=driven?gas*c.sp*(gas<0?.4:1)*(c.boost?1.6:1):0;c.v+=Math.max(-45*dt,Math.min(45*dt,target-c.v));
@@ -1017,12 +1052,12 @@ function driveCar(c,dt,gas,steer){if(c.wreck)return wreckStep(c,dt);if(c.remote>
  const a=c.yaw+c.h,f=turn([0,0,1],a),side=turn([1,0,0],a);
  if(Math.abs(c.v)>.05){const s=Math.sign(c.v),reach=(s>0?c.front:-c.back)+Math.abs(c.v)*dt;let wall=null;
   for(const off of[-c.w*.9,0,c.w*.9]){const hit=castSolid([c.x+side[0]*off,c.y+c.bottom+1.4,c.z+side[2]*off],[f[0]*s,0,f[2]*s]);if(hit&&hit.t<reach){wall=hit.q;break}}
-  if(wall){const hard=Math.abs(c.v);c.v=0;carHit(c,wall);if(driven&&G.car!==c)return;if(driven&&c.crash&&hard>15){crashCar(c,hard);return}}else{c.x+=f[0]*c.v*dt;c.z+=f[2]*c.v*dt}}
+  if(wall){const hard=Math.abs(c.v);c.v=0;carHit(c,wall);if(driven&&G.car!==c)return;if(driven&&c.crash&&hard>15){crashCar(c,hard,s);return}}else{c.x+=f[0]*c.v*dt;c.z+=f[2]*c.v*dt}}
  let top=null,under=null;
  for(const[along,off]of[[0,0],[c.front*.8,-c.w*.7],[c.front*.8,c.w*.7],[c.back*.8,-c.w*.7],[c.back*.8,c.w*.7]]){const e=[c.x+f[0]*along+side[0]*off,c.y+c.bottom+1.6,c.z+f[2]*along+side[2]*off],hit=castSolid(e,[0,-1,0]);
   if(hit&&hit.t>0&&(top===null||e[1]-hit.t>top)){top=e[1]-hit.t;under=hit.q}}
  c.vy=Math.max(-110,c.vy-150*dt);c.y+=c.vy*dt;
- if(top!==null&&c.y+c.bottom<=top+.001){const fall=-c.vy;c.y=top-c.bottom;c.vy=0;if(driven&&c.crash&&fall>65){crashCar(c,fall);return}carHit(c,under);if(driven&&G.car!==c)return}
+ if(top!==null&&c.y+c.bottom<=top+.001){const fall=-c.vy;c.y=top-c.bottom;c.vy=0;if(driven&&c.crash&&fall>65){crashCar(c,fall,0);return}carHit(c,under);if(driven&&G.car!==c)return}
  if(c.y<-60){resetCar(c);if(driven)die();return}
  if(Math.abs(c.x-old[0])+Math.abs(c.y-old[1])+Math.abs(c.z-old[2])+Math.abs(c.h-old[3])>.0005)placeCar(c)}
 function driveStep(dt,mx,mz){G.carWait=Math.max(0,G.carWait-dt);for(const c of G.cars)driveCar(c,dt,mz,mx)}
@@ -1308,7 +1343,7 @@ $('rigdel').onclick=()=>{if(!rig)return;const q=rig.q,i=q.kf.findIndex(f=>Math.a
 $('rigplay').onclick=()=>{if(!rig)return;rig.play=!rig.play;$('rigplay').textContent=rig.play?'Stop':'Play'};
 $('rigdone').onclick=()=>{closeRig();$('rigplay').textContent='Play';keepG();syncSel()};
 $('snpcadd').onclick=()=>{addPart({s:'box',p:[Math.round(scam.t[0])+6,Math.max(2.5,Math.round(scam.t[1])+2.5),Math.round(scam.t[2])],d:[2,5,2],r:[0,0,0],c:'#0d69ac',k:'npc',nm:'NPC',job:'talk',anim:'stand',text:'Hello!',dmg:20});$('smsg').textContent='NPC added. Set what it does below, or tap Code this part.'};
-$('scrash').onchange=e=>{const q=selPart();if(q?.k!=='seat')return;mark();q.crash=e.target.checked;keepG();$('smsg').textContent=q.crash?'Crash into something fast and it breaks apart.':'Crash physics off.'};
+$('scrash').onchange=e=>{const q=selPart();if(q?.k!=='seat')return;mark();q.crash=e.target.checked;keepG();$('smsg').textContent=q.crash?'Crash into something fast and each part breaks the way its material would.':'Crash physics off.'};
 $('sfly').onchange=e=>{const q=selPart();if(q?.k!=='seat')return;mark();q.fly=e.target.value;q.sp=q.fly?{plane:60,jet:130}[q.fly]:40;keepG();syncSel()};
 /* ready-made flyers: a seat plus body parts around it, wheels or legs resting at height 0 */
 const W='#f2f3f3',D='#1b2a35',RED='#c4281c',GR='#a3a2a5',BL='#0d69ac',YE='#f5cd30';
