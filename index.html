@@ -635,7 +635,7 @@ function renderer(cv){
  if(mode==3){vec3 b=texture2D(tex,U).rgb*C.rgb;gl_FragColor=vec4(hi==1?shine(b,n):b*l,1.);return;}
  if(mode==1){vec4 t=texture2D(tex,U);if(t.a<.05)discard;gl_FragColor=vec4(hi==1?shine(t.rgb,n):t.rgb*l,t.a);return;}
 
- if(mode==9){gl_FragColor=C;return;}
+ if(mode>=9){gl_FragColor=C;return;}
  if(mode==6){gl_FragColor=vec4(min(C.rgb*1.15+.18,vec3(1.)),C.a);return;}
  if(mode>=4){vec3 v=normalize(W-E),r=reflect(v,n),sun=normalize(vec3(.4,.9,.55)),a=abs(n);float k=hi==1&&dot(n,sun)>0.?lit(n):1.;
   if(mode==4){vec3 m=C.rgb*(.3+.35*max(dot(n,sun),0.)*k)+around(r)*mix(C.rgb,vec3(1.),.35)*.6+vec3(1.,.95,.8)*pow(max(dot(r,sun),0.),18.)*1.1*k;gl_FragColor=vec4(m,C.a);return;}
@@ -697,6 +697,18 @@ function renderer(cv){
   gl.useProgram(skyP);gl.uniform1i(uSky,2);gl.uniform3f(uF,...f);gl.uniform3f(uR,...r.map(v=>v*t*aspect));gl.uniform3f(uUp,...u.map(v=>v*t));
   gl.bindBuffer(34962,tri);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,5126,false,0,0);gl.disable(2929);gl.drawArrays(4,0,3);gl.enable(2929);gl.useProgram(pr)}
  return{gl,draw,box,end:finishFrame,
+  /* a box of size d pushed in from direction `from` (in the part's own axes): the panels fold and wrinkle */
+  crumple(d,from,depth,seed){const N=8,p=[],n=[],reach=Math.abs(from[0])*d[0]/2+Math.abs(from[1])*d[1]/2+Math.abs(from[2])*d[2]/2;
+   const noise=(v,k)=>Math.sin(v[0]*2.9+seed+k)*Math.sin(v[1]*4.1+seed*2+k*3)+.6*Math.sin(v[2]*3.3+v[0]*1.7+seed+k*5);
+   const bend=v=>{const dist=reach-(v[0]*from[0]+v[1]*from[1]+v[2]*from[2]),zone=depth*1.5;if(dist>=zone)return v;const w=1-dist/zone,push=Math.max(0,depth-dist*.67)*(.8+.3*noise(v,0));
+    return v.map((x,i)=>x-from[i]*push+noise(v,i+1)*w*w*depth*.22)};
+   for(let a=0;a<3;a++)for(const side of[-1,1]){const u=(a+1)%3,w=(a+2)%3,at=(i,j)=>{const v=[0,0,0];v[a]=side*d[a]/2;v[u]=(i/N-.5)*d[u];v[w]=(j/N-.5)*d[w];return bend(v)};
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const q=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)];for(const tri of side>0?[[0,1,2],[0,2,3]]:[[0,2,1],[0,3,2]]){const[A,B,C]=tri.map(k=>q[k]),e=[0,1,2].map(k=>B[k]-A[k]),f=[0,1,2].map(k=>C[k]-A[k]);
+      let m=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];const l=Math.hypot(...m)||1;m=m.map(x=>x/l);for(const v of[A,B,C]){p.push(...v);n.push(...m)}}}}
+   return mesh({p,n})},
+  bent(m,q){draw(m,mul(T(...q.p),rotM(q.r)),rgb(q.c),4)},
+  drop(m){for(const k of['p','n','u'])gl.deleteBuffer(m[k])},
+  puff(p,r,color,alpha){later.push([shapes.ball,mul(T(...p),S(r*2,r*2,r*2)),rgb(color),10,alpha])},
   setFace(){gl.bindTexture(3553,tex);gl.texImage2D(3553,0,6408,6408,5121,faceCv)},
   begin(eye,at){const d=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(!w||!h)return false;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);gl.clear(16640);this.vp=mul(persp(1.15,w/h,.3,900),lookAt(eye,at));gl.uniformMatrix4fv(uVP,false,this.vp);
    later=[];queue=this.hi?[]:null;eyeAt=at;gl.uniform1i(uHi,this.hi?1:0);gl.uniform1i(uFog,this.fog?1:0);gl.uniform3f(uE,...eye);if(this.sky)drawSky(eye,at,w/h);return true},
@@ -964,12 +976,12 @@ function makeCar(seat,parts){const f=axesOf(seat)[2],yaw=Math.atan2(f[0],f[2]);l
    front=Math.max(front,rel[2]);back=Math.min(back,rel[2]);w=Math.max(w,Math.abs(rel[0]));bottom=Math.min(bottom,rel[1])}
   const car={seat,yaw,front,back,w,bottom,crash:seat.crash===true,wreck:0,fly:seat.fly||'',tp:0,tr:0,sp:seat.sp||40,v:0,vy:0,h:0,x:seat.p[0],y:seat.p[1],z:seat.p[2],boost:0,remote:0,home:parts.map(q=>({q,o:add3(q.p,seat.p,-1),r:[...q.r]}))};
   car.start=[car.x,car.y,car.z];for(const q of parts)q.car=car;return car}
-function startCars(){G.car=null;G.carWait=0;G.cars=[];if(!G.custom)return;
+function startCars(){for(const c of G.cars||[])for(const b of c.bent||[])view?.drop(b.m);G.shake=null;G.car=null;G.carWait=0;G.cars=[];if(!G.custom)return;
  for(const[seat,parts]of carGroups(G.W))G.cars.push(makeCar(seat,parts))}
 /* flyers also tip their nose and bank, around the vehicle's own axes */
 function placeCar(c){const R=c.fly?mul(RY(c.yaw+c.h),mul(RX(-c.tp),mul(RZ(c.tr),RY(-c.yaw)))):RY(c.h);
  for(const{q,o,r}of c.home){q.p=add3([c.x,c.y,c.z],[0,1,2].map(i=>R[i]*o[0]+R[4+i]*o[1]+R[8+i]*o[2]));q.r=toAngles(mul(R,rotM(r)));reshape(q)}}
-function resetCar(c){if(c.saved){for(const o of c.saved){o.q.d=o.d;o.q.hidden=o.hidden}c.saved=c.bits=c.extra=c.cracks=null;c.wreck=0}[c.x,c.y,c.z]=c.start;c.h=c.v=c.vy=c.boost=c.tp=c.tr=0;placeCar(c)}
+function resetCar(c){if(c.saved){for(const o of c.saved){o.q.d=o.d;o.q.hidden=o.hidden}for(const b of c.bent)view?.drop(b.m);c.saved=c.bits=c.extra=c.cracks=c.bent=c.smoke=c.body=null;c.wreck=0}[c.x,c.y,c.z]=c.start;c.h=c.v=c.vy=c.boost=c.tp=c.tr=0;placeCar(c)}
 function leaveCar(){const c=G.car;if(!c)return;G.car=null;G.carWait=1.2;const p=G.p,side=turn([1,0,0],c.yaw+c.h),off=c.w+1.5;p.x=c.x+side[0]*off;p.z=c.z+side[2]*off;p.y=c.y+1;p.vy=30;p.ground=false}
 function enterCar(c){if(G.car||c.remote>clock||G.p.dead)return;G.car=c;G.under=null;jumpHeld=false;keys.Space=false;if(c.fly)award('pilot');chat('',c.fly?'Push up to fly, left and right to turn. Hold Up or Down to change height. Get out to leave.':'Push up to drive, left and right to steer. Jump to get out.')}
 const nearCar=()=>G.cars?.find(c=>!(c.remote>clock)&&!c.wreck&&Math.hypot(G.p.x-c.x,G.p.z-c.z)<Math.max(7,c.w+3)&&Math.abs(G.p.y-c.y)<8);
@@ -1007,20 +1019,45 @@ function crackLines(d){const out=[];for(const n of[0,1,2])for(const side of[-1,1
   for(let k=0;k<6;k++){const a=k*1.05+rnd(.7),len=Math.min(d[u],d[v])*(.25+Math.random()*.35),p=[0,0,0],size=[.07,.07,.07],r=[0,0,0];
    p[n]=side*(d[n]/2+.03);p[u]=Math.max(-d[u]/2,Math.min(d[u]/2,cu+Math.cos(a)*len/2));p[v]=Math.max(-d[v]/2,Math.min(d[v]/2,cv+Math.sin(a)*len/2));size[u]=len;r[n]=a*180/Math.PI;
    out.push({s:'box',p,d:size,r,c:'#ffffff',smooth:true})}}return out}
+function sparks(c,q,count,f,dir){for(let i=0;i<count&&c.extra.length<90;i++){const b=piece({...q,c:i%3?'#ffd23a':'#fff6c0',mat:'neon',s:'box'},spot(q,rnd(q.d[0]),rnd(q.d[1]),rnd(q.d[2])),[.09,.09,.5],
+   [f[0]*dir*rnd(20)+rnd(34),4+Math.random()*26,f[2]*dir*rnd(20)+rnd(34)]);c.extra.push({...b,life:.25+Math.random()*.55})}}
+/* turning about any line through the middle */
+const about=([x,y,z],a)=>{const C=Math.cos(a),S1=Math.sin(a),t=1-C;return new Float32Array([t*x*x+C,t*x*y+S1*z,t*x*z-S1*y,0,t*x*y-S1*z,t*y*y+C,t*y*z+S1*x,0,t*x*z+S1*y,t*y*z-S1*x,t*z*z+C,0,0,0,0,1])};
+function startTumble(c,speed,face,f,dir){const loose=new Set(c.bits.map(b=>b.q)),held=c.home.map(h=>h.q).filter(q=>!loose.has(q)&&(!q.hidden||c.bent.some(b=>b.q===q)));
+ if(!held.length){c.body=null;return}const mid=[0,1,2].map(i=>held.reduce((t,q)=>t+q.p[i],0)/held.length),hard=Math.min(1.5,speed/50),side=Math.random()<.5?-1:1;
+ c.body={mid,f:[f[0],0,f[2]],side:[f[2],0,-f[0]],parts:held.map(q=>({q,o:add3(q.p,mid,-1),r:rotM(q.r)})),x:0,z:0,y:0,vy:6+speed*.22,yaw:0,pitch:0,roll:0,
+  wy:rnd(4)*hard,wp:face*(1.6+Math.random())*hard,wr:speed>50?side*(5+Math.random()*3):rnd(1.6)*hard}}
+function tumble(c,dt){const b=c.body;if(!b)return;b.vy-=55*dt;b.y+=b.vy*dt;b.x+=c.slide[0]*dt;b.z+=c.slide[1]*dt;b.yaw+=b.wy*dt;b.pitch+=b.wp*dt;b.roll+=b.wr*dt;
+ const R=mul(RY(b.yaw),mul(about(b.side,b.pitch),about(b.f,b.roll))),at=[b.mid[0]+b.x,b.mid[1]+b.y,b.mid[2]+b.z];let low=1e9;
+ for(const{q,o,r}of b.parts){q.p=add3(at,[0,1,2].map(i=>R[i]*o[0]+R[4+i]*o[1]+R[8+i]*o[2]));q.r=toAngles(mul(R,r));reshape(q);
+  low=Math.min(low,q.p[1]-q.axes.reduce((t,x,i)=>t+Math.abs(x[1])*q.d[i]/2,0))}
+ const down=castSolid([at[0],at[1]+4,at[2]],[0,-1,0]),floor=down&&down.t>0?at[1]+4-down.t:-80;
+ if(low<=floor+.05){const lift=floor-low;b.y+=lift;for(const{q}of b.parts){q.p=add3(q.p,[0,lift,0]);reshape(q)}
+  const impact=-b.vy;b.vy=impact>9?impact*.28:0;if(impact>9){b.wy*=.7;b.wr*=.72;b.wp*=.6;if(b.parts.some(h=>h.q.mat==='metal'))sparks(c,b.parts[0].q,8,b.f,1)}
+  /* on the ground it falls flat, on its wheels or on its roof */
+  for(const[a,w]of[['pitch','wp'],['roll','wr']]){const flat=Math.round(b[a]/Math.PI)*Math.PI;b[w]+=(flat-b[a])*22*dt;b[w]*=Math.max(0,1-3.2*dt)}
+  b.wy*=Math.max(0,1-2.5*dt);const grip=Math.max(0,1-2.2*dt);c.slide=c.slide.map(v=>v*grip);
+  if(Math.hypot(...c.slide)>5&&b.parts.some(h=>h.q.mat==='metal')&&Math.random()<dt*25)sparks(c,b.parts[0].q,3,b.f,1)}}
+function smoke(c,dt){const age=clock-c.boom;if((c.smokeT-=dt)<=0&&age<8&&c.body){c.smokeT=age<1?.05:.16;const q=c.body.parts[Math.floor(Math.random()*c.body.parts.length)].q;
+   c.smoke.push({p:[q.p[0]+rnd(1.5),q.p[1]+.8,q.p[2]+rnd(1.5)],v:[rnd(2),3+Math.random()*2.5,rnd(2)],age:0,dust:age<.5})}
+ for(const m of c.smoke){m.age+=dt;m.p=add3(m.p,m.v,dt)}c.smoke=c.smoke.filter(m=>m.age<2.2)}
 function crashCar(c,speed,face=1){if(!c||c.wreck||!c.crash)return;const driven=G.car===c,f=turn([0,0,1],c.yaw+c.h),dir=face<0?-1:1;
- c.wreck=9;c.boom=clock;c.v=c.vy=0;c.remote=0;c.bits=[];c.extra=[];c.cracks=[];c.saved=c.home.map(({q})=>({q,d:[...q.d],hidden:q.hidden}));
+ c.wreck=11;c.boom=clock;c.v=c.vy=0;c.remote=0;c.bits=[];c.extra=[];c.cracks=[];c.bent=[];c.smoke=[];c.smokeT=0;c.saved=c.home.map(({q})=>({q,d:[...q.d],hidden:q.hidden}));
  c.slide=face?[-f[0]*dir*speed*.14,-f[2]*dir*speed*.14]:[0,0];
  const along=c.home.map(({q})=>face?(q.p[0]*f[0]+q.p[2]*f[2])*dir:-q.p[1]),lo=Math.min(...along),hi=Math.max(...along),force=Math.min(1,speed/60);
  const fly=(k=1)=>[f[0]*dir*speed*.12*k+rnd(8+speed*.2),9+Math.random()*(6+speed*.18),f[2]*dir*speed*.12*k+rnd(8+speed*.2)];
+ const nose=Math.max(...c.home.map(({q})=>{const w=face?[f[0]*dir,0,f[2]*dir]:[0,-1,0];return dot(q.p,w)+q.axes.reduce((t,x,i)=>t+Math.abs(dot(x,w))*q.d[i]/2,0)}));
  c.home.forEach(({q},n)=>{const near=hi-lo<.1?1:(along[n]-lo)/(hi-lo),hit=Math.max(0,(near-.25)/.75)*force,mat=q.mat||'',seat=q.k==='seat';
   if(mat==='glass'||mat==='neon'){
    if(!seat&&speed>=30&&near>.3){q.hidden=true;for(let i=0;i<22;i++){const x=rnd(q.d[0]),y=rnd(q.d[1]),z=rnd(q.d[2]),size=.25+Math.random()*.6,d=[size,size*(.4+Math.random()),size];d[[0,1,2].sort((a,b)=>q.d[a]-q.d[b])[0]]=.1;c.bits.push(piece(q,spot(q,x,y,z),d,fly(.7),{s:i%3?'box':'wedge'}))}}
    else c.cracks.push({q,lines:crackLines(q.d)})}
   else if(mat==='metal'){
-   /* metal stays on: it dents in, shortens and twists where it was struck */
-   if(hit>0){const want=face?[f[0]*dir,0,f[2]*dir]:[0,-1,0];let ax=0;for(let i=1;i<3;i++)if(Math.abs(dot(q.axes[i],want))>Math.abs(dot(q.axes[ax],want)))ax=i;
-    const d=[...q.d];d[ax]=Math.max(.2,d[ax]*(1-.5*hit));q.d=d;q.p=add3(q.p,want,-hit*1.6);if(!seat)q.r=q.r.map(v=>v+rnd(44*hit));reshape(q);
-    for(let i=0;i<4;i++)c.extra.push({...piece({...q,c:'#ffe066',mat:'neon',s:'box'},spot(q,rnd(q.d[0]),rnd(q.d[1]),rnd(q.d[2])),[.12,.12,.45],fly(1.2)),life:.5})}}
+   /* metal stays on: the struck side folds in and wrinkles, and sparks fly */
+   /* measured from the car's nose, so long panels fold at the end that hit even if their middle is far back */
+   const want=face?[f[0]*dir,0,f[2]*dir]:[0,-1,0],from=q.axes.map(x=>dot(x,want)),reach=q.axes.reduce((t,x,i)=>t+Math.abs(from[i])*q.d[i],0),
+    depth=Math.min(reach*.7,4.5*force-(nose-dot(q.p,want)-reach/2));
+   if(depth>.15){if(view&&q.s==='box'){const m=view.crumple(q.d,from,depth,n*7+3);c.bent.push({q,m});q.hidden=true}
+    q.p=add3(q.p,want,-Math.min(.6,depth*.15));if(!seat&&reach<4)q.r=q.r.map(v=>v+rnd(24*force));reshape(q);sparks(c,q,14,f,dir)}}
   else if(mat==='wood'){
    if(!seat&&hit>.12){const ax=[0,1,2].sort((a,b)=>q.d[b]-q.d[a])[0];q.hidden=true;
     for(const side of[-1,1]){const d=[...q.d],off=[0,0,0];d[ax]=q.d[ax]*(.5+side*rnd(.2));off[ax]=side*(q.d[ax]-d[ax]/2-q.d[ax]/2+q.d[ax]/2-d[ax]/2+d[ax]/2);off[ax]=side*(q.d[ax]/2-d[ax]/2);
@@ -1031,20 +1068,21 @@ function crashCar(c,speed,face=1){if(!c||c.wreck||!c.crash)return;const driven=G
    const big=Math.max(...q.d)>4;if(!big&&hit>.25)c.bits.push({q,v:fly(),spin:[rnd(420),rnd(420),rnd(420)]});
    else{const d=[...q.d],ax=[0,1,2].sort((a,b)=>q.d[b]-q.d[a])[0];d[ax]*=1-.3*hit;q.d=d;reshape(q);
     for(let i=0;i<7;i++){const size=.5+Math.random()*.7;c.bits.push(piece(q,spot(q,rnd(q.d[0]),rnd(q.d[1]),rnd(q.d[2])),[size,size*.7,size],fly(),{s:'box'}))}}}});
+ startTumble(c,speed,face,f,dir);
+ if(Math.hypot(G.p.x-c.x,G.p.z-c.z)<45)G.shake={t:clock,k:Math.min(1.4,speed/45)};
  if(!driven)return;const p=G.p;G.car=null;G.carWait=1.5;G.crashOut={i:G.cars.indexOf(c),v:Math.round(speed),n:Date.now(),face,at:clock};
  p.y+=2;p.vy=30;p.ground=false;G.fling={x:-f[0]*dir*speed*.25,z:-f[2]*dir*speed*.25,t:.6};
  p.hp=Math.max(0,p.hp-Math.min(90,speed));p.hurtAt=clock;$('hurt').style.opacity=.55;setTimeout(()=>$('hurt').style.opacity=0,200);chat('','CRASH!');if(!p.hp)die()}
 function fall(b,dt){const q=b.q,v=b.v,half=Math.max(.08,Math.min(...q.d)/2);if(b.rest)return;v[1]-=60*dt;q.p=add3(q.p,v,dt);q.r=q.r.map((r,i)=>r+b.spin[i]*dt);
  const down=castSolid([q.p[0],q.p[1]+3,q.p[2]],[0,-1,0]);if(down&&down.t>0&&down.t-3<half){q.p[1]+=half-(down.t-3);v[1]=Math.abs(v[1])>7?-v[1]*.28:0;v[0]*=.82;v[2]*=.82;b.spin=b.spin.map(x=>x*.7);if(!v[1]&&Math.hypot(v[0],v[2])<.6)b.rest=true}
  if(q.p[1]<-80)b.rest=true;reshape(q)}
-function wreckStep(c,dt){
- /* whatever is still attached slides back from the hit */
- if(Math.hypot(...c.slide)>.3){const loose=new Set(c.bits.map(b=>b.q)),move=[c.slide[0]*dt,0,c.slide[1]*dt];for(const{q}of c.home)if(!loose.has(q))q.p=add3(q.p,move);c.slide=c.slide.map(v=>v*Math.max(0,1-dt*5))}
- for(const b of c.bits)fall(b,dt);for(const b of c.extra){fall(b,dt);b.life-=dt}c.extra=c.extra.filter(b=>b.life>0);
+function wreckStep(c,dt){tumble(c,dt);
+ for(const b of c.bits)fall(b,dt);for(const b of c.extra){fall(b,dt);b.life-=dt}c.extra=c.extra.filter(b=>b.life>0);smoke(c,dt);
  if((c.wreck-=dt)<=0)resetCar(c)}
 function drawCrash(){for(const c of G.cars||[]){if(!c.wreck)continue;
-  for(const b of c.bits)if(!c.home.some(h=>h.q===b.q))view.part(b.q);for(const b of c.extra)view.part(b.q);
-  for(const{q,lines}of c.cracks){const M=mul(T(...q.p),rotM(q.r));for(const l of lines)view.partAt(M,l)}}}
+  for(const b of c.bits)if(!c.home.some(h=>h.q===b.q))view.part(b.q);for(const b of c.extra)view.part(b.q);for(const b of c.bent)view.bent(b.m,b.q);
+  for(const{q,lines}of c.cracks){const M=mul(T(...q.p),rotM(q.r));for(const l of lines)view.partAt(M,l)}
+  for(const m of c.smoke)view.puff(m.p,.25+m.age*.6,m.dust?'#8f7f63':'#2e3033',.3*(1-m.age/2.2))}}
 function driveCar(c,dt,gas,steer){if(c.wreck)return wreckStep(c,dt);if(c.remote>clock)return;if(c.fly)return flyCar(c,dt,gas,steer);
  const driven=G.car===c,old=[c.x,c.y,c.z,c.h];c.boost=Math.max(0,c.boost-dt);
  const target=driven?gas*c.sp*(gas<0?.4:1)*(c.boost?1.6:1):0;c.v+=Math.max(-45*dt,Math.min(45*dt,target-c.v));
@@ -1874,6 +1912,7 @@ function frame(t){
   if(!loadUntil){step(dt);updateOthers(dt)}showDrive();missionUI();sendMe(t);net();pdTick(dt);const p=G.p,at=[p.x,p.y+4,p.z];
   const far=G.car?.fly?Math.max(G.dist,34):G.dist,eye=[at[0]+Math.sin(G.yaw)*Math.cos(G.pitch)*far,at[1]+Math.sin(G.pitch)*far,at[2]+Math.cos(G.yaw)*Math.cos(G.pitch)*far];
   if(G.custom){const dir=add3(eye,at,-1);let near=1;for(const q of G.W){if(q.hidden||q.ghost||q.car)continue;const k=rayPart(at,dir,q);if(k>0&&k<near)near=k}if(near<1){const k=Math.max(.12,near-.04);for(let i=0;i<3;i++)eye[i]=at[i]+dir[i]*k}}
+  const jolt=G.shake?Math.max(0,1-(clock-G.shake.t)/.7)*G.shake.k:0;if(jolt)for(let i=0;i<3;i++){const o=rnd(1.8)*jolt*jolt;eye[i]+=o;at[i]+=o*.6}
   const top=G.air?airCam():missionCam();
   view.hi=hiOn;view.fog=view.sky=!G.mission||G.mission.phase==='launch';
   if(view.begin(top?top.eye:eye,top?top.at:at)){
