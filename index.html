@@ -236,7 +236,7 @@ main{padding-bottom:60px}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .badges span{background:#f5cd30;border:2px solid #7a5c00;border-radius:6px;padding:4px 8px;font-weight:bold;font-size:13px}
 .badges small{display:block;font-weight:normal;font-size:11px}
-#codeed{position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:10px}
+#codeed{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:10px}
 #codeed .box{width:min(420px,100%);max-height:100%;overflow:auto}
 #codeed .row button{padding:4px 8px}
 #blocks{max-height:42vh;overflow:auto;margin-top:8px}
@@ -264,9 +264,18 @@ main{padding-bottom:60px}
 #spal>*{flex:0 0 auto}
 #spal input[type=color]{width:44px}
 #sprops>.bar:last-child{flex-wrap:wrap}
+#explorer{position:absolute;inset:0;z-index:20;background:#e8e8e8;color:#111;display:flex;flex-direction:column;overflow:hidden}
+#explorer.hide{display:none}
+.exbar{justify-content:space-between;padding:8px;border-bottom:1px solid #999}
+#exlist{overflow-y:auto;padding:6px;flex:1}
+#explorer .exhead,#explorer .exitem{display:block;width:100%;text-align:left;margin:2px 0;padding:8px}
+#explorer .exhead{font-weight:bold}
+#explorer .exitem.on{background:#f5cd30}
+.exbody{padding:2px 0 8px 18px;display:flex;flex-direction:column;gap:6px}
+#guitext{position:absolute;top:52px;left:0;right:0;text-align:center;font-weight:bold;font-size:20px;text-shadow:0 0 3px #000,1px 1px 2px #000;pointer-events:none;padding:0 12px}
 </style>
 <div id="studio" class="hide">
- <div class="bar"><button id="sexit">Exit</button><input type="text" id="gname" maxlength="24" aria-label="Game name"><button id="stest">Test</button><button class="go" id="spub">Publish</button></div>
+ <div class="bar"><button id="sexit">Exit</button><input type="text" id="gname" maxlength="24" aria-label="Game name"><button id="sexplore">Explorer</button><button id="stest">Test</button><button class="go" id="spub">Publish</button></div>
  <div class="bar wrapbar"><button data-tool="move">Move</button><button data-tool="scale">Scale</button><button data-tool="rotate">Rotate</button><button data-add="box">+ Block</button><button data-add="ball">+ Ball</button><button data-add="tube">+ Cylinder</button><button data-add="wedge">+ Wedge</button><button id="scar">+ Car</button><button data-fly="plane">+ Plane</button><button data-fly="jet">+ Jet</button><button data-fly="heli">+ Helicopter</button><button id="snpcadd">+ NPC</button><button id="sundo">Undo</button><button id="snew">New</button></div>
  <div id="sarea"><canvas id="scv"></canvas><svg id="gizmo"></svg></div>
  <div id="rig" class="hide"><div class="row" id="rigparts"></div><div id="rigsliders"></div>
@@ -274,7 +283,8 @@ main{padding-bottom:60px}
   <div class="row" id="rigkeys"></div>
   <div class="row"><button class="go" id="rigadd">Save keyframe</button><button id="rigdel">Delete keyframe</button><button id="rigplay">Play</button><button id="rigdone">Done</button></div></div>
  <div id="smsg" role="status"></div>
- <div id="sprops"><div id="snpc" class="hide"><input type="text" id="nname" maxlength="16" aria-label="NPC name" style="width:110px"><select id="njob" aria-label="NPC job"><option value="talk">Dialogue NPC</option><option value="monster">Monster</option></select><select id="nanim" aria-label="Animation"><option value="stand">Stand still</option><option value="walk">Walk</option><option value="run">Run</option><option value="custom">My animation</option></select><button id="nrig" type="button" class="go">Animate</button><label id="ndmgrow">Damage <input type="number" id="ndmg" min="1" max="100" inputmode="numeric" style="width:60px"></label><textarea id="ntext" maxlength="300" aria-label="Dialogue" placeholder="What they say. Put each line on its own row."></textarea></div><div class="bar"><button id="scode" class="go">&lt;/&gt; Code this part</button></div><div class="bar" id="spal"><input type="color" id="scolor" aria-label="Any color"></div>
+ <div id="explorer" class="hide" role="dialog" aria-label="Explorer"><div class="row exbar"><b>Explorer</b><button type="button" id="exclose">Close</button></div><div id="exlist"></div></div>
+ <div id="sprops"><div class="bar"><input type="text" id="sname" maxlength="16" placeholder="Name" aria-label="Part name" style="width:120px"><label for="sin">In</label><select id="sin"><option value="">Workspace</option><option value="rep">ReplicatedStorage</option><option value="srv">ServerStorage</option></select></div><div id="snpc" class="hide"><input type="text" id="nname" maxlength="16" aria-label="NPC name" style="width:110px"><select id="njob" aria-label="NPC job"><option value="talk">Dialogue NPC</option><option value="monster">Monster</option></select><select id="nanim" aria-label="Animation"><option value="stand">Stand still</option><option value="walk">Walk</option><option value="run">Run</option><option value="custom">My animation</option></select><button id="nrig" type="button" class="go">Animate</button><label id="ndmgrow">Damage <input type="number" id="ndmg" min="1" max="100" inputmode="numeric" style="width:60px"></label><textarea id="ntext" maxlength="300" aria-label="Dialogue" placeholder="What they say. Put each line on its own row."></textarea></div><div class="bar"><button id="scode" class="go">&lt;/&gt; Code this part</button></div><div class="bar" id="spal"><input type="color" id="scolor" aria-label="Any color"></div>
   <div class="bar"><button id="sdup">Duplicate</button><button id="sdel">Delete</button><label for="smat">Material</label><select id="smat"><option value="">Plastic</option><option value="metal">Metal</option><option value="brick">Brick</option><option value="neon">Neon</option><option value="wood">Wood</option><option value="glass">Glass</option></select><label for="skind">Type</label><select id="skind"><option value="">Normal</option><option value="spawn">Spawn</option><option value="kill">Kill brick</option><option value="win">Finish</option><option value="check">Checkpoint</option><option value="bounce">Bounce pad</option><option value="speed">Speed pad</option><option value="seat">Driver seat</option><option value="car">Car part</option><option value="prop">Propeller</option></select><span id="sspeedrow" class="hide"><label for="sfly">Moves like</label> <select id="sfly"><option value="">Car</option><option value="plane">Plane</option><option value="heli">Helicopter</option><option value="jet">Jet</option></select> <label for="sspeed">Top speed</label> <input type="number" id="sspeed" min="10" max="80" step="5" inputmode="numeric" style="width:64px"> <label style="white-space:nowrap"><input type="checkbox" id="scrash"> Crash physics</label></span></div></div>
 </div>
 <div id="codeed" class="hide" role="dialog" aria-label="Part code"><div class="box"><h2 id="codetitle">Code for this part</h2><div>
@@ -285,7 +295,7 @@ main{padding-bottom:60px}
  <canvas id="view"></canvas>
  <div id="topbar"><button id="exit">Exit</button><button id="reset">Reset</button><button data-coil="speed">Speed Coil</button><button data-coil="grav">Gravity Coil</button><button data-coil="tool">Tool</button><button id="shipbtn" class="hide">Spawn Spaceship</button><button id="endtrip" class="go hide">End Trip</button><button id="strike" class="hide">Airstrike Gun</button></div>
  <div id="chat"></div><div id="board"></div>
- <div id="tag"><span id="bubble" class="hide"></span><br><span id="tname"></span></div>
+ <div id="guitext" class="hide"></div><div id="tag"><span id="bubble" class="hide"></span><br><span id="tname"></span></div>
  <button id="standbtn" class="go hide"></button>
  <div id="pdui" class="hide"><div class="box"><h2>Stand: <span id="pdwho"></span></h2><div><p id="pdmsgshow"></p><p id="pdraised" style="font-weight:bold;color:#1d7a1d"></p>
   <p class="note" id="pdgoal"></p><p>You have <span class="bux"></span></p><p style="margin:6px 0 4px"><b>Donation passes</b></p><div class="row" id="pdpasses"></div>
@@ -631,7 +641,7 @@ function renderer(cv){
  vec3 shine(vec3 base,vec3 n){vec3 sun=normalize(vec3(.4,.9,.55)),v=normalize(E-W);float k=max(dot(n,sun),0.),s=k>0.?lit(n):0.;
   vec3 c=base*(mix(vec3(.42,.40,.42),vec3(.62,.68,.80),n.y*.5+.5)+vec3(.62,.56,.46)*k*s)+vec3(.22)*pow(max(dot(n,normalize(sun+v)),0.),32.)*s;
   if(fog==1)c=mix(c,vec3(.72,.86,1.),clamp((length(E-W)-90.)/420.,0.,.75));return c;}
- void main(){vec3 n=normalize(N);float l=.72+.34*max(dot(n,normalize(vec3(.4,.9,.55))),0.);
+ void surface(){vec3 n=normalize(N);float l=.72+.34*max(dot(n,normalize(vec3(.4,.9,.55))),0.);
  if(mode==3){vec3 b=texture2D(tex,U).rgb*C.rgb;gl_FragColor=vec4(hi==1?shine(b,n):b*l,1.);return;}
  if(mode==1){vec4 t=texture2D(tex,U);if(t.a<.05)discard;gl_FragColor=vec4(hi==1?shine(t.rgb,n):t.rgb*l,t.a);return;}
 
@@ -645,7 +655,9 @@ function renderer(cv){
   else{float g=fract(p.y*1.6+sin(p.x*.7)*.35+sin(p.x*2.3+p.y)*.09);base=C.rgb*(g<.18?.68:g<.55?.92:1.05)*(fract(p.y*.5)<.04?.6:1.);}
   gl_FragColor=vec4(hi==1?shine(base,n):base*l,C.a);return;}
  vec3 c=C.rgb*l;if(mode==2&&abs(n.y)>.9){vec2 f=fract(W.xz)-.5;float d=length(f);if(d<.3)c*=1.1;else if(d<.38)c*=(f.x+f.y>0.?.78:1.18);}
- if(hi==1)c=shine(c/l,n);gl_FragColor=vec4(c,C.a);}`));
+ if(hi==1)c=shine(c/l,n);gl_FragColor=vec4(c,C.a);}
+ uniform vec3 tint;uniform int thick;
+ void main(){surface();if(mode!=6)gl_FragColor.rgb*=tint;if(thick==1)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.66,.69,.73)*tint,clamp((length(E-W)-18.)/90.,0.,.93));}`));
  gl.linkProgram(pr);gl.useProgram(pr);
  const loc={p:gl.getAttribLocation(pr,'p'),n:gl.getAttribLocation(pr,'n'),u:gl.getAttribLocation(pr,'u')};
  const U=k=>gl.getUniformLocation(pr,k),uVP=U('VP'),uM=U('M'),uC=U('C'),uMode=U('mode');
@@ -661,7 +673,7 @@ function renderer(cv){
  gl.texParameteri(3553,10242,33071);gl.texParameteri(3553,10243,33071);gl.texParameteri(3553,10241,9729);
  gl.enable(2929);gl.enable(3042);gl.blendFunc(770,771);
  function drawNow(m,M,color,mode=0,alpha=1){for(const[k,s]of[['p',3],['n',3],['u',2]]){gl.bindBuffer(34962,m[k]);gl.enableVertexAttribArray(loc[k]);gl.vertexAttribPointer(loc[k],s,5126,false,0,0)}gl.uniformMatrix4fv(uM,false,M);gl.uniform4f(uC,...color,alpha);gl.uniform1i(uMode,mode);gl.drawArrays(4,0,m.count)}
- const uHi=U('hi'),uFog=U('fog'),uLP=U('LP'),uE=U('E');gl.uniform1i(U('shadow'),1);gl.uniform1i(U('env'),2);
+ const uTint=U('tint'),uThick=U('thick'),uHi=U('hi'),uFog=U('fog'),uLP=U('LP'),uE=U('E');gl.uniform1i(U('shadow'),1);gl.uniform1i(U('env'),2);
  let later=[];const MATS={metal:4,brick:5,neon:6,wood:7,glass:8};
  /* neon gets two soft shells around it; glass is drawn after everything solid */
  function material(shape,q,color,base){const mode=MATS[q.mat]??(q.s==='box'&&!q.smooth?2:0),M=base?mul(base,partM(q)):partM(q);
@@ -686,15 +698,15 @@ function renderer(cv){
   for(const[m,M,color,mode,alpha,t]of list){if(t)gl.bindTexture(3553,t);drawNow(m,M,color,mode,alpha)}}
  const skyP=gl.createProgram();
  gl.attachShader(skyP,sh(35633,'attribute vec3 p;varying vec2 S;void main(){S=p.xy;gl_Position=vec4(p.xy,0.,1.);}'));
- gl.attachShader(skyP,sh(35632,`precision mediump float;varying vec2 S;uniform vec3 F,R,Up;uniform sampler2D sky;
+ gl.attachShader(skyP,sh(35632,`precision mediump float;varying vec2 S;uniform vec3 F,R,Up,tint;uniform int thick;uniform sampler2D sky;
   void main(){vec3 d=normalize(F+R*S.x+Up*S.y);float u=abs(fract(atan(d.x,d.z)/6.2831853*2.)*2.-1.),v=.49-asin(clamp(d.y,-1.,1.))/.70;
-  vec3 c=texture2D(sky,vec2(u,clamp(v,.004,.996))).rgb;c=mix(c,vec3(.18,.52,.93),clamp((.08-v)/.5,0.,1.));c=mix(c,vec3(.09,.43,.83),clamp((v-.94)/.5,0.,1.));gl_FragColor=vec4(c,1.);}`));
+  vec3 c=texture2D(sky,vec2(u,clamp(v,.004,.996))).rgb;c=mix(c,vec3(.18,.52,.93),clamp((.08-v)/.5,0.,1.));c=mix(c,vec3(.09,.43,.83),clamp((v-.94)/.5,0.,1.));if(thick==1)c=mix(c,vec3(.66,.69,.73),.9);gl_FragColor=vec4(c*tint,1.);}`));
  gl.bindAttribLocation(skyP,loc.p,'p');gl.linkProgram(skyP);
- const skyU=k=>gl.getUniformLocation(skyP,k),uF=skyU('F'),uR=skyU('R'),uUp=skyU('Up'),uSky=skyU('sky'),tri=gl.createBuffer();gl.bindBuffer(34962,tri);gl.bufferData(34962,new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),35044);let skyTex=null;
- function drawSky(eye,at,aspect){if(!skyImg.complete||!skyImg.naturalWidth)return;
+ const skyU=k=>gl.getUniformLocation(skyP,k),uF=skyU('F'),uR=skyU('R'),uUp=skyU('Up'),uSky=skyU('sky'),uSkyTint=skyU('tint'),uSkyThick=skyU('thick'),tri=gl.createBuffer();gl.bindBuffer(34962,tri);gl.bufferData(34962,new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),35044);let skyTex=null;
+ function drawSky(eye,at,aspect,tint,thick){if(!skyImg.complete||!skyImg.naturalWidth)return;
   gl.activeTexture(33986);if(!skyTex){skyTex=gl.createTexture();gl.bindTexture(3553,skyTex);for(const[k,v]of[[10242,33071],[10243,33071],[10241,9729],[10240,9729]])gl.texParameteri(3553,k,v);gl.texImage2D(3553,0,6408,6408,5121,skyImg)}else gl.bindTexture(3553,skyTex);gl.activeTexture(33984);
   const unit=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l)},f=unit(add3(at,eye,-1)),r=unit(cross(f,[0,1,0])),u=cross(r,f),t=Math.tan(1.15/2);
-  gl.useProgram(skyP);gl.uniform1i(uSky,2);gl.uniform3f(uF,...f);gl.uniform3f(uR,...r.map(v=>v*t*aspect));gl.uniform3f(uUp,...u.map(v=>v*t));
+  gl.useProgram(skyP);gl.uniform1i(uSky,2);gl.uniform3f(uSkyTint,...tint);gl.uniform1i(uSkyThick,thick?1:0);gl.uniform3f(uF,...f);gl.uniform3f(uR,...r.map(v=>v*t*aspect));gl.uniform3f(uUp,...u.map(v=>v*t));
   gl.bindBuffer(34962,tri);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,5126,false,0,0);gl.disableVertexAttribArray(loc.n);gl.disableVertexAttribArray(loc.u);gl.disable(2929);gl.drawArrays(4,0,3);gl.enable(2929);gl.useProgram(pr)}
  return{gl,draw,box,end:finishFrame,
   /* a mesh whose corners move every frame; points are already in world space */
@@ -705,7 +717,7 @@ function renderer(cv){
   puff(p,r,color,alpha){later.push([shapes.ball,mul(T(...p),S(r*2,r*2,r*2)),rgb(color),10,alpha])},
   setFace(){gl.bindTexture(3553,tex);gl.texImage2D(3553,0,6408,6408,5121,faceCv)},
   begin(eye,at){const d=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(!w||!h)return false;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);gl.clear(16640);this.vp=mul(persp(1.15,w/h,.3,900),lookAt(eye,at));gl.uniformMatrix4fv(uVP,false,this.vp);
-   later=[];queue=this.hi?[]:null;eyeAt=at;gl.uniform1i(uHi,this.hi?1:0);gl.uniform1i(uFog,this.fog?1:0);gl.uniform3f(uE,...eye);if(this.sky)drawSky(eye,at,w/h);return true},
+   later=[];queue=this.hi?[]:null;eyeAt=at;gl.uniform1i(uHi,this.hi?1:0);gl.uniform1i(uFog,this.fog?1:0);gl.uniform3f(uE,...eye);const tint=this.tint||[1,1,1];gl.uniform3f(uTint,...tint);gl.uniform1i(uThick,this.thick?1:0);if(this.sky)drawSky(eye,at,w/h,tint,this.thick);return true},
   /* pose: {swing, jump} */
   partAt(M,q){material(shapes[q.s],q,rgb(q.c),M)},
   part(q,hi){const c=rgb(q.c);material(shapes[q.s],q,hi?c.map(v=>Math.min(1,v*.8+.3)):c)},
@@ -907,8 +919,15 @@ const cleanKeys=k=>(Array.isArray(k)?k:[]).slice(0,20).map(f=>({t:num(f?.t,0,10,
 function poseAt(keys,dur,time){if(!keys?.length)return RIG.map(()=>[0,0,0]);const d=Math.max(dur||1,keys[keys.length-1].t,.2),t=((time%d)+d)%d;
  let i=keys.length-1;while(i>0&&keys[i].t>t)i--;const a=keys[i],b=keys[(i+1)%keys.length];let span=b.t-a.t,at=t-a.t;if(span<=0)span+=d;if(at<0)at+=d;const k=Math.min(1,at/span);
  return a.p.map((v,j)=>v.map((x,n)=>x+(b.p[j][n]-x)*k))}
-const cleanPart=q=>({s:PSHAPES.includes(q?.s)?q.s:'box',p:vec(q?.p,-500,500,0),d:vec(q?.d,1,200,2),r:vec(q?.r,-180,180,0),c:COL.test(q?.c)?q.c:'#a3a2a5',mat:['metal','brick','neon','wood','glass'].includes(q?.mat)?q.mat:'',k:['kill','win','spawn','check','bounce','speed','seat','car','prop','npc'].includes(q?.k)?q.k:'',...(q?.k==='npc'?{s:'box',d:[2,5,2],nm:String(q.nm||'NPC').slice(0,16),job:q.job==='monster'?'monster':'talk',anim:['walk','run','custom'].includes(q.anim)?q.anim:'stand',kf:cleanKeys(q.kf),dur:num(q.dur,.2,10,2),text:String(q.text||'').slice(0,300),dmg:num(q.dmg,1,100,20)}:{}),...(q?.k==='seat'?{fly:['plane','jet','heli'].includes(q.fly)?q.fly:'',sp:num(q.sp,10,['plane','jet','heli'].includes(q.fly)?200:80,40),crash:q.crash===true}:{}),...(typeof q?.code==='string'&&q.code.trim()?{code:q.code.slice(0,600)}:{})});
-const cleanGame=g=>g&&Array.isArray(g.parts)?{name:String(g.name||'My Game').slice(0,24),by:okName(g.by)?g.by:'?',parts:g.parts.slice(0,200).map(cleanPart)}:null;
+const cleanPart=q=>({s:PSHAPES.includes(q?.s)?q.s:'box',p:vec(q?.p,-500,500,0),d:vec(q?.d,1,200,2),r:vec(q?.r,-180,180,0),c:COL.test(q?.c)?q.c:'#a3a2a5',mat:['metal','brick','neon','wood','glass'].includes(q?.mat)?q.mat:'',k:['kill','win','spawn','check','bounce','speed','seat','car','prop','npc'].includes(q?.k)?q.k:'',...(q?.k==='npc'?{s:'box',d:[2,5,2],nm:String(q.nm||'NPC').slice(0,16),job:q.job==='monster'?'monster':'talk',anim:['walk','run','custom'].includes(q.anim)?q.anim:'stand',kf:cleanKeys(q.kf),dur:num(q.dur,.2,10,2),text:String(q.text||'').slice(0,300),dmg:num(q.dmg,1,100,20)}:{}),...(q?.k==='seat'?{fly:['plane','jet','heli'].includes(q.fly)?q.fly:'',sp:num(q.sp,10,['plane','jet','heli'].includes(q.fly)?200:80,40),crash:q.crash===true}:{}),...(typeof q?.code==='string'&&q.code.trim()?{code:q.code.slice(0,600)}:{}),...(q?.k!=='npc'&&typeof q?.nm==='string'&&q.nm.trim()?{nm:q.nm.slice(0,16)}:{}),...(q?.in==='rep'||q?.in==='srv'?{in:q.in}:{})});
+const cleanGame=g=>g&&Array.isArray(g.parts)?{name:String(g.name||'My Game').slice(0,24),by:okName(g.by)?g.by:'?',parts:g.parts.slice(0,200).map(cleanPart),...services(g)}:null;
+function services(g){const out={},L=g.light,P=g.player,K=g.pack,U=g.gui;
+ if(Array.isArray(g.scripts))out.scripts=g.scripts.slice(0,10).map(s=>({nm:String(s?.nm||'Script').slice(0,16),code:String(s?.code||'').slice(0,600)}));
+ if(L)out.light={time:num(L.time,0,24,14),bright:num(L.bright,.4,1.5,1),fog:L.fog===true};
+ if(P)out.player={walk:num(P.walk,8,60,16),jump:num(P.jump,20,150,50)};
+ if(K)out.pack={speed:K.speed!==false,grav:K.grav!==false,hold:['speed','grav'].includes(K.hold)?K.hold:''};
+ if(U)out.gui={text:String(U.text||'').slice(0,60),color:COL.test(U.color)?U.color:'#ffffff'};
+ return out}
 function allGames(){const m={};for(const src of[localGames,...Object.values(sharedGames)])for(const[id,raw]of Object.entries(src||{})){const g=cleanGame(raw);if(g&&/^[a-z0-9]{6,20}$/.test(id)&&!removed[id]&&!localMod[id]?.removed&&!blocked(g.by))m[id]=g}return m}
 async function pushGames(change){if(!db||!uid)return false;try{const next={...(sharedGames[uid]||{})};change(next);await db.doc('games/'+uid).set({list:next});sharedGames[uid]=next;return true}catch(e){return false}}
 const newId=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -1377,14 +1396,14 @@ const keepG=()=>write('rb_studio',draftGame);
 const mark=()=>{undoStack.push(JSON.stringify(draftGame.parts));if(undoStack.length>40)undoStack.shift()};
 let sview=null;const sc=$('scv'),gz=$('gizmo');
 function openStudio(){sview=sview||renderer(sc);studioOn=true;sel3=-1;$('menu').classList.add('hide');$('studio').classList.remove('hide');$('gname').value=draftGame.name;$('smsg').textContent='Tap a part to select it. Drag empty space to look around.';syncSel()}
-function closeStudio(){studioOn=false;closeRig();keepG();$('studio').classList.add('hide')}
+function closeStudio(){studioOn=false;closeRig();$('explorer').classList.add('hide');keepG();$('studio').classList.add('hide')}
 const selPart=()=>draftGame.parts[sel3];
-function syncSel(){if(rig&&rig.q!==selPart())closeRig();const q=selPart();$('sprops').classList.toggle('off',!q);$('smat').classList.toggle('hide',q?.k==='npc');document.querySelector('label[for=smat]').classList.toggle('hide',q?.k==='npc');if(q){$('smat').value=q.mat||'';$('skind').value=q.k;$('scolor').value=q.c}$('sspeedrow').classList.toggle('hide',q?.k!=='seat');const npc=q?.k==='npc';$('snpc').classList.toggle('hide',!npc);$('skind').classList.toggle('hide',npc);document.querySelector('label[for=skind]').classList.toggle('hide',npc);if(npc){$('nname').value=q.nm;$('njob').value=q.job;$('nanim').value=q.anim;$('ndmg').value=q.dmg;$('ntext').value=q.text;$('ndmgrow').classList.toggle('hide',q.job!=='monster');$('ntext').classList.toggle('hide',q.job!=='talk')}if(q?.k==='seat'){$('sspeed').value=q.sp||40;$('sfly').value=q.fly||'';$('scrash').checked=!!q.crash;$('sspeed').max=q.fly?200:80}for(const b of document.querySelectorAll('[data-tool]'))b.classList.toggle('on',b.dataset.tool===tool)}
+function syncSel(){if(rig&&rig.q!==selPart())closeRig();const q=selPart();$('sname').value=q?.nm||'';$('sin').value=q?.in||'';drawExplorer();$('sprops').classList.toggle('off',!q);$('smat').classList.toggle('hide',q?.k==='npc');document.querySelector('label[for=smat]').classList.toggle('hide',q?.k==='npc');if(q){$('smat').value=q.mat||'';$('skind').value=q.k;$('scolor').value=q.c}$('sspeedrow').classList.toggle('hide',q?.k!=='seat');const npc=q?.k==='npc';$('snpc').classList.toggle('hide',!npc);$('skind').classList.toggle('hide',npc);document.querySelector('label[for=skind]').classList.toggle('hide',npc);if(npc){$('nname').value=q.nm;$('njob').value=q.job;$('nanim').value=q.anim;$('ndmg').value=q.dmg;$('ntext').value=q.text;$('ndmgrow').classList.toggle('hide',q.job!=='monster');$('ntext').classList.toggle('hide',q.job!=='talk')}if(q?.k==='seat'){$('sspeed').value=q.sp||40;$('sfly').value=q.fly||'';$('scrash').checked=!!q.crash;$('sspeed').max=q.fly?200:80}for(const b of document.querySelectorAll('[data-tool]'))b.classList.toggle('on',b.dataset.tool===tool)}
 const eyeOf=()=>add3(scam.t,[Math.sin(scam.yaw)*Math.cos(scam.pitch),Math.sin(scam.pitch),Math.cos(scam.yaw)*Math.cos(scam.pitch)],scam.dist);
 function camBasis(){const e=eyeOf(),f=add3(scam.t,e,-1).map(v=>v/scam.dist),r=cross(f,[0,1,0]),l=Math.hypot(...r);const right=r.map(v=>v/l);return{e,f,right,up:cross(right,f)}}
 function toScreen(w){const m=sview.vp,q=m[3]*w[0]+m[7]*w[1]+m[11]*w[2]+m[15];if(q<.1)return null;return[((m[0]*w[0]+m[4]*w[1]+m[8]*w[2]+m[12])/q+1)/2*sc.clientWidth,(1-(m[1]*w[0]+m[5]*w[1]+m[9]*w[2]+m[13])/q)/2*sc.clientHeight]}
 function pick(x,y){const{e,f,right,up}=camBasis(),t=Math.tan(1.15/2),a=sc.clientWidth/sc.clientHeight,nx=(x/sc.clientWidth*2-1)*t*a,ny=(1-y/sc.clientHeight*2)*t,dir=add3(add3(f,right,nx),up,ny);
- let best=1e9,hit=-1;draftGame.parts.forEach((q,i)=>{const k=rayPart(e,dir,q);if(k>=0&&k<best){best=k;hit=i}});return hit}
+ let best=1e9,hit=-1;draftGame.parts.forEach((q,i)=>{if(q.in&&i!==sel3)return;const k=rayPart(e,dir,q);if(k>=0&&k<best){best=k;hit=i}});return hit}
 function rayPart(e,dir,q){const u=axesOf(q),o=add3(e,q.p,-1);let lo=0,hi=1e9;
  for(let k=0;k<3;k++){const oo=dot(o,u[k]),dd=dot(dir,u[k])||1e-9;let t1=(-q.d[k]/2-oo)/dd,t2=(q.d[k]/2-oo)/dd;if(t1>t2)[t1,t2]=[t2,t1];lo=Math.max(lo,t1);hi=Math.min(hi,t2)}
  return lo<=hi?lo:-1}
@@ -1513,7 +1532,7 @@ $('spub').onclick=async()=>{const m=$('smsg'),b=$('spub');
  const old=draftGame.id&&allGames()[draftGame.id],id=old&&key(old.by)===key(session)?draftGame.id:newId();
  if(!old&&Object.values(allGames()).filter(g=>key(g.by)===key(session)).length>=5)return m.textContent='5 games is the limit. Delete one first.';
  b.disabled=true;m.textContent='Publishing...';
- const game=cleanGame({name:draftGame.name.trim(),by:session,parts:draftGame.parts});
+ const game=cleanGame({...draftGame,name:draftGame.name.trim(),by:session});
  const online=await pushGames(l=>l[id]=game);localGames[id]=game;write('rb_games',localGames);award('builder');draftGame.id=id;keepG();b.disabled=false;
  m.textContent=online?'Published. It is on the Home page for other players.':'Saved on this device only. It is on your Home page.'};
 
@@ -1886,16 +1905,16 @@ function loadScreen(kind,name){clearTimeout(loadTimer);loadUntil=0;$('loading').
 function thumbnail(){const c=$('loadthumb'),x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,270);g.addColorStop(0,'#2f74d8');g.addColorStop(1,'#d8eeff');x.fillStyle=g;x.fillRect(0,0,480,270);
  if(!view)return;const at=[G.p.x,G.p.y+2,G.p.z];let R=20;for(const q of G.W){const p=q.p||[q.x,q.y,q.z];R=Math.max(R,Math.hypot(p[0]-at[0],p[2]-at[2]))}R=Math.min(R,55);
  const cv=view.gl.canvas,k=Math.max(1,Math.min(2.3,1.2*cv.clientHeight/(cv.clientWidth||1)));
- view.hi=hiOn;view.fog=false;view.sky=true;if(!view.begin([at[0]+R*.6*k,at[1]+R*.55*k,at[2]+R*.85*k],at))return;
+ view.hi=hiOn;view.fog=false;view.sky=true;view.tint=tintOf(G.made.light);view.thick=false;if(!view.begin([at[0]+R*.6*k,at[1]+R*.55*k,at[2]+R*.85*k],at))return;
  for(const b of G.W)if(b.hidden)continue;else if(G.custom)view.part(b);else view.draw(view.box,mul(T(b.x,b.y,b.z),S(b.sx,b.sy,b.sz)),b.rgb,2);
  view.end();const s=view.gl.canvas,w=Math.min(s.width,s.height*16/9),h=w*9/16;x.drawImage(s,(s.width-w)/2,(s.height-h)/2,w,h,0,0,480,270)}
 function showGfx(){$('gfx').classList.toggle('hide',!FANCY);$('gfx').textContent='High graphics: '+(hiOn?'On':'Off');$('client').classList.toggle('hi',hiOn)}
 function play(kind,tryTool){
  const made=kind==='test'?cleanGame({...draftGame,by:session}):allGames()[kind],custom=!!made;if(!custom&&kind!=='obby'&&kind!=='donate')kind='base';
- const all=custom?made.parts.map(q=>({...q,p:[...q.p],r:[...q.r],axes:axesOf(q),reach:Math.hypot(...q.d)/2})):world(kind),W=all.filter(q=>q.k!=='npc');
- G={kind,custom,W,npcs:all.filter(q=>q.k==='npc'),check:null,boost:0,coil:tryTool?'tool':'',tool:canTools()&&(tryTool||equipped(av.equip).find(i=>i.cat==='tool'))||null,swings:0,shots:[],sent:[],p:spawn(),yaw:Math.PI,pitch:.35,dist:18,wins:0,falls:0,bubbleT:0};
+ const all=custom?made.parts.filter(q=>!q.in).map(q=>({...q,p:[...q.p],r:[...q.r],axes:axesOf(q),reach:Math.hypot(...q.d)/2})):world(kind),W=all.filter(q=>q.k!=='npc');
+ G={kind,custom,W,made:custom?made:{},light:custom?made.light:null,store:custom?made.parts.filter(q=>q.in):[],origin:custom?made.parts.filter(q=>!q.in):[],walk:custom&&made.player?.walk||16,jumpPower:custom&&made.player?.jump||50,npcs:all.filter(q=>q.k==='npc'),check:null,boost:0,coil:tryTool?'tool':'',tool:canTools()&&(tryTool||equipped(av.equip).find(i=>i.cat==='tool'))||null,swings:0,shots:[],sent:[],p:spawn(),yaw:Math.PI,pitch:.35,dist:18,wins:0,falls:0,bubbleT:0};
  $('menu').classList.add('hide');$('client').classList.remove('hide');$('chat').innerHTML='';$('msg').textContent='';$('bubble').classList.add('hide');
- G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();startScripts();startCars();startNpcs();G.p=spawnAt();shipButton();if(kind!=='test')setTimeout(()=>award('welcome'),600);$('strike').classList.toggle('hide',!canTools());setAir(false);setName($('tname'),session);board();drawCoils();faceDirty=true;
+ G.coil=G.coil||G.made.pack?.hold&&G.made.pack[G.made.pack.hold]!==false&&G.made.pack.hold||'';G.since=Date.now();G.seen=new Set;G.own=[];G.mineAt=-1;pdClear();gui(G.made.gui?.text||'',G.made.gui?.color);startScripts();startCars();startNpcs();G.p=spawnAt();shipButton();if(kind!=='test')setTimeout(()=>award('welcome'),600);$('strike').classList.toggle('hide',!canTools());setAir(false);setName($('tname'),session);board();drawCoils();faceDirty=true;
  if(kind!=='test'&&!tryTool)joinPlace(kind);announce();syncTool();
  chat('','Welcome to RetroBlox, '+session+'!');
  showGfx();if(FANCY&&kind!=='test')setTimeout(()=>award(WIN?'pc':'mobile'),4200);
@@ -1904,7 +1923,7 @@ function play(kind,tryTool){
 $('gfx').onclick=()=>{hiOn=!hiOn;write('rb_gfx',hiOn);showGfx()};showGfx();
 document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>play(b.dataset.play));
 /* one coil at a time; none in Sky Obby so the course stays fair */
-function drawCoils(){for(const b of document.querySelectorAll('[data-coil]')){b.classList.toggle('hide',b.dataset.coil==='tool'?!G?.tool:G?.kind==='obby');const on=G?.coil===b.dataset.coil;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
+function drawCoils(){for(const b of document.querySelectorAll('[data-coil]')){b.classList.toggle('hide',b.dataset.coil==='tool'?!G?.tool:G?.kind==='obby'||G?.made.pack?.[b.dataset.coil]===false);const on=G?.coil===b.dataset.coil;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
 for(const b of document.querySelectorAll('[data-coil]'))b.onclick=()=>{if(!G)return;G.coil=G.coil===b.dataset.coil?'':b.dataset.coil;drawCoils();syncTool();b.blur()};
 /* holding or putting away a tool restarts its script */
 function syncTool(){const on=G.coil==='tool'&&!!G.tool;$('use').classList.toggle('hide',!on||!!G.air);
@@ -1980,7 +1999,7 @@ function step(dt){
  const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
  if(G.air){mx=mz=0;jumpHeld=false;keys.Space=false}
  const fwd=[-Math.sin(G.yaw),-Math.cos(G.yaw)],right=[Math.cos(G.yaw),-Math.sin(G.yaw)];
- G.boost=Math.max(0,(G.boost||0)-dt);const sp=G.spdT>0?G.spd:G.boost?32:G.coil==='speed'?28:16,moving=l>.08;let dx=(fwd[0]*mz+right[0]*mx)*sp,dz=(fwd[1]*mz+right[1]*mx)*sp;
+ G.boost=Math.max(0,(G.boost||0)-dt);const sp=G.spdT>0?G.spd:G.boost?Math.max(32,G.walk*2):G.coil==='speed'?Math.max(28,G.walk*1.75):G.walk,moving=l>.08;let dx=(fwd[0]*mz+right[0]*mx)*sp,dz=(fwd[1]*mz+right[1]*mx)*sp;
  if(G.fling){dx+=G.fling.x;dz+=G.fling.z;if((G.fling.t-=dt)<=0)G.fling=null}
  
  if(moving){const want=Math.atan2(dx,dz);let d=Math.atan2(Math.sin(want-p.face),Math.cos(want-p.face));p.face+=d*Math.min(1,dt*14)}
@@ -1990,7 +2009,7 @@ function step(dt){
    if(c.wreck){p.x=c.x;p.z=c.z;p.y=c.y-1.4}else{p.x=c.seat.p[0];p.z=c.seat.p[2];p.y=topOf(c.seat)-1.7}p.face=c.yaw+c.h;p.vy=0;p.ground=true;p.swing=p.phase=0;
    if(!cam&&Math.abs(c.v)>3){const d=p.face+Math.PI-G.yaw;G.yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*2.5)}return}}
  if(G.cars.length){driveStep(dt,0,0);if(p!==G.p||p.dead)return}
- if((keys.Space||jumpHeld)&&p.ground){p.vy=50;p.ground=false}
+ if((keys.Space||jumpHeld)&&p.ground){p.vy=G.jumpPower;p.ground=false}
  runScripts(dt);if(p!==G.p||p.dead)return;
  G.swingT=Math.max(0,(G.swingT||0)-dt);if(G.dashT>0){G.dashT-=dt;dx+=Math.sin(p.face)*G.dash;dz+=Math.cos(p.face)*G.dash}
  if(G.custom){moveCustom(p,dx,dz,dt);if(p!==G.p||p.dead)return}else{
@@ -2015,7 +2034,7 @@ function frame(t){
   if(G.custom){const dir=add3(eye,at,-1);let near=1;for(const q of G.W){if(q.hidden||q.ghost||q.car)continue;const k=rayPart(at,dir,q);if(k>0&&k<near)near=k}if(near<1){const k=Math.max(.12,near-.04);for(let i=0;i<3;i++)eye[i]=at[i]+dir[i]*k}}
   const jolt=G.shake?Math.max(0,1-(clock-G.shake.t)/.7)*G.shake.k:0;if(jolt)for(let i=0;i<3;i++){const o=rnd(1.8)*jolt*jolt;eye[i]+=o;at[i]+=o*.6}
   const top=G.air?airCam():missionCam();
-  view.hi=hiOn;view.fog=view.sky=!G.mission||G.mission.phase==='launch';
+  view.hi=hiOn;view.fog=view.sky=!G.mission||G.mission.phase==='launch';const L=!G.mission&&G.light;view.tint=tintOf(L);view.thick=!!L?.fog;
   if(view.begin(top?top.eye:eye,top?top.at:at)){
    for(const b of G.W)if(b.hidden||G.mission?.phase==='space')continue;else if(G.custom)view.part(b);else view.draw(view.box,mul(T(b.x,b.y,b.z),S(b.sx,b.sy,b.sz)),b.rgb,2);
    if(G.mission&&G.mission.phase!=='moon'){}else if(p.dead)view.debris(p.deb);else view.character(mul(T(p.x,p.y,p.z),RY(p.face)),{coil:G.coil,tool:G.tool,hand:G.hand,sw:G.swingT>0?1-G.swingT/.4:0,swing:p.swing,jump:!p.ground&&Math.abs(p.vy)>4,sit:!!G.car});
@@ -2033,7 +2052,7 @@ function frame(t){
   $('hp').firstChild.style.height=G.p.hp+'%';
   if(G.bubbleT>0&&(G.bubbleT-=dt)<=0)$('bubble').classList.add('hide');
  }else if(studioOn&&sview){
-  sview.sky=true;if(sview.begin(eyeOf(),scam.t)){draftStep();draftGame.parts.forEach((q,i)=>q.k==='npc'?sview.character(mul(T(q.p[0],q.p[1]-2.5,q.p[2]),RY(yawOf(q))),{swing:0,custom:rig&&rig.q===q?(rig.play?poseAt(q.kf,q.dur,clock):rig.pose):q.anim==='custom'?poseAt(q.kf,q.dur,clock):null},npcLook(q)):sview.part(q,i===sel3));sview.end();drawGizmo()}
+  sview.sky=true;sview.tint=tintOf(draftGame.light);sview.thick=!!draftGame.light?.fog;if(sview.begin(eyeOf(),scam.t)){draftStep();draftGame.parts.forEach((q,i)=>q.in&&i!==sel3?0:q.k==='npc'?sview.character(mul(T(q.p[0],q.p[1]-2.5,q.p[2]),RY(yawOf(q))),{swing:0,custom:rig&&rig.q===q?(rig.play?poseAt(q.kf,q.dur,clock):rig.pose):q.anim==='custom'?poseAt(q.kf,q.dur,clock):null},npcLook(q)):sview.part(q,i===sel3));sview.end();drawGizmo()}
  }else if(prev&&!$('tab-avatar').classList.contains('hide')){
   if(prev.begin([0,3.5,6],[0,2.6,0]))prev.character(RY(spin),{swing:walkPrev?Math.sin(clock*11):0});
  }
@@ -2106,9 +2125,10 @@ function pdLabels(vp){document.querySelectorAll('.stag').forEach((t,i)=>{const s
 /* ---------- Studio scripts ---------- */
 /* a tiny command language read by the game itself: creator text is never run as JavaScript */
 const COLORS={red:'#c4281c',blue:'#0d69ac',green:'#4b974b',yellow:'#f5cd30',orange:'#da8541',purple:'#6b327c',pink:'#ff66cc',white:'#f2f3f3',black:'#1b2a35',gray:'#a3a2a5',brown:'#694028'};
-const CMDS={say:0,wait:1,color:1,move:3,glide:4,rotate:3,size:3,teleport:3,jump:1,speed:2,hide:0,show:0,ghost:0,solid:0,kill:0,win:0,repeat:1,forever:0,end:0,swing:0,dash:1,bomb:0,shoot:2,stand:0,walk:0,run:0,monster:1,friendly:0,talk:0};
+const NAMED=['part','clone','destroy','message'];
+const CMDS={part:0,clone:0,destroy:0,message:0,time:1,say:0,wait:1,color:1,move:3,glide:4,rotate:3,size:3,teleport:3,jump:1,speed:2,hide:0,show:0,ghost:0,solid:0,kill:0,win:0,repeat:1,forever:0,end:0,swing:0,dash:1,bomb:0,shoot:2,stand:0,walk:0,run:0,monster:1,friendly:0,talk:0};
 const TOOLCMDS=['say','wait','color','move','glide','rotate','hide','show','jump','speed','swing','dash','bomb','shoot','repeat','forever','end'];
-const LIMIT={wait:[[0,600]],move:[[-500,500],[-500,500],[-500,500]],glide:[[-500,500],[-500,500],[-500,500],[.1,600]],rotate:[[-360,360],[-360,360],[-360,360]],size:[[1,200],[1,200],[1,200]],teleport:[[-500,500],[-500,500],[-500,500]],jump:[[0,200]],speed:[[0,60],[0,600]],repeat:[[1,1000]],dash:[[0,100]],shoot:[[20,300],[.2,4]],monster:[[1,100]]};
+const LIMIT={time:[[0,24]],wait:[[0,600]],move:[[-500,500],[-500,500],[-500,500]],glide:[[-500,500],[-500,500],[-500,500],[.1,600]],rotate:[[-360,360],[-360,360],[-360,360]],size:[[1,200],[1,200],[1,200]],teleport:[[-500,500],[-500,500],[-500,500]],jump:[[0,200]],speed:[[0,60],[0,600]],repeat:[[1,1000]],dash:[[0,100]],shoot:[[20,300],[.2,4]],monster:[[1,100]]};
 function compile(text,tool){const heads=tool?['use','equip']:['start','touch'],empty=()=>Object.fromEntries(heads.map(h=>[h,[]]));const on=empty();let list=on[tool?'use':'touch'],open=[];
  const lines=String(text||'').split('\n');
  for(let n=0;n<lines.length;n++){const line=lines[n].trim();if(!line||line[0]==='#')continue;
@@ -2117,7 +2137,7 @@ function compile(text,tool){const heads=tool?['use','equip']:['start','touch'],e
   const word=line.split(/\s+/)[0],c=word.toLowerCase(),rest=line.slice(word.length).trim(),args=rest?rest.split(/\s+/):[];
   if(c==='sound')continue;
   if(!Object.hasOwn(CMDS,c)||(tool?!TOOLCMDS.includes(c):c==='swing'||c==='dash'||c==='bomb'||c==='shoot'))return bad('I do not know "'+word.slice(0,16)+'".');
-  if(c==='say'||c==='talk'&&!tool){if(!rest)return bad(c+' needs some words.');list.push({c,text:rest.slice(0,80)});continue}
+  if(c==='say'||c==='talk'&&!tool||NAMED.includes(c)){if(!rest)return bad(c+' needs some words.');list.push({c,text:rest.slice(0,80)});continue}
   if(args.length!==CMDS[c])return bad(c+' needs '+CMDS[c]+' value'+(CMDS[c]===1?'':'s')+'.');
   if(c==='color'){const v=Object.hasOwn(COLORS,args[0].toLowerCase())?COLORS[args[0].toLowerCase()]:args[0];if(!/^#[0-9a-f]{6}$/i.test(v))return bad('use a color name like red.');list.push({c,v});continue}
   const v=args.map(Number);if(!v.every(Number.isFinite))return bad(c+' needs numbers.');
@@ -2129,6 +2149,8 @@ function compile(text,tool){const heads=tool?['use','equip']:['start','touch'],e
  return{on}}
 const newThread=(q,code)=>({q,code,pc:0,wait:0,loops:{},glide:null});
 function startScripts(){G.threads=[];G.said=0;G.spd=0;G.spdT=0;G.under=null;if(!G.custom)return;
+ /* ServerScriptService: each script acts on nothing until it names a part */
+ for(const s of G.made.scripts||[]){const prog=compile('on start\n'+s.code).on;if(prog.start.length)G.threads.push(newThread({nm:s.nm,p:[0,0,0],r:[0,0,0],d:[1,1,1]},prog.start))}
  for(const q of[...G.W,...G.npcs]){q.prog=q.code?compile(q.code).on:null;if(q.prog?.start.length)G.threads.push(newThread(q,q.prog.start))}}
 function touched(q){const now=performance.now(),fresh=!(now-q.seen<200);q.seen=now;
  if(fresh&&q.prog?.touch.length&&!G.threads.some(t=>t.q===q&&t.code===q.prog.touch))G.threads.push(newThread(q,q.prog.touch))}
@@ -2136,11 +2158,11 @@ function touched(q){const now=performance.now(),fresh=!(now-q.seen<200);q.seen=n
 function shift(q,d){for(let i=0;i<3;i++)q.p[i]=Math.max(-500,Math.min(500,q.p[i]+d[i]));if(G.under===q&&!G.p.dead){G.p.x+=d[0];G.p.y+=d[1];G.p.z+=d[2]}}
 const reshape=q=>{q.axes=axesOf(q);q.reach=Math.hypot(...q.d)/2};
 function runScripts(dt){if(!G.threads)return;G.spdT=Math.max(0,G.spdT-dt);
- for(const t of[...G.threads]){const q=t.q;
+ for(const t of[...G.threads]){let q=t.q;
   if(t.wait>0){t.wait-=dt;continue}
   if(t.glide){const g=t.glide,k=Math.min(dt,g.left)/g.time;g.left-=dt;shift(q,g.by.map(v=>v*k));if(t.tool)q.p=q.p.map(v=>Math.max(-6,Math.min(6,v)));if(g.left<=0)t.glide=null;continue}
   /* a budget per frame, so an endless loop cannot freeze the game */
-  for(let steps=0;steps<30&&t.pc<t.code.length&&t.wait<=0&&!t.glide;steps++){const i=t.pc++,o=t.code[i],v=o.v;
+  for(let steps=0;steps<30&&t.pc<t.code.length&&t.wait<=0&&!t.glide;steps++){const i=t.pc++,o=t.code[i],v=o.v;q=t.q;
    if(o.c==='wait')t.wait=v[0]||.001;
    else if(o.c==='say'){if(performance.now()-G.said>500){G.said=performance.now();chat('',(t.tool?'[Tool] ':q.k==='npc'?q.nm+': ':'[Script] ')+o.text)}}
    else if(o.c==='stand'||o.c==='walk'||o.c==='run')q.anim=o.c;
@@ -2148,6 +2170,11 @@ function runScripts(dt){if(!G.threads)return;G.spdT=Math.max(0,G.spdT-dt);
    else if(o.c==='friendly')q.job='talk';
    else if(o.c==='talk'){if(q.k==='npc')openTalk(q,[o.text])}
    else if(o.c==='color')q.c=o.v;
+   else if(o.c==='part')t.q=named([...G.W,...G.npcs],o.text)[0]||{p:[0,0,0],r:[0,0,0],d:[1,1,1]};
+   else if(o.c==='clone')cloneParts(o.text);
+   else if(o.c==='destroy')destroyParts(o.text);
+   else if(o.c==='message')gui(o.text,G.made.gui?.color);
+   else if(o.c==='time')G.light={bright:1,fog:false,...G.light,time:v[0]};
    else if(o.c==='move'){shift(q,v);if(t.tool)q.p=q.p.map(v=>Math.max(-6,Math.min(6,v)))}
    else if(o.c==='swing'){G.swingT=.4;G.swings++}
    else if(o.c==='bomb')throwBomb();
@@ -2168,7 +2195,7 @@ function runScripts(dt){if(!G.threads)return;G.spdT=Math.max(0,G.spdT-dt);
   if(t.pc>=t.code.length&&!t.glide&&t.wait<=0)G.threads.splice(G.threads.indexOf(t),1)}}
 function finish(){if(G.car){resetCar(G.car);G.car=null}G.wins++;board();chat('',session+' finished the game!');$('msg').textContent='YOU WIN!';setTimeout(()=>$('msg').textContent='',2500);G.check=null;G.p=spawnAt()}
 /* each line of code shown as a block with its own boxes; the text stays the real program */
-const FIELDS={wait:[['seconds',.5]],move:[['X',1],['Up',1],['Z',1]],glide:[['X',1],['Up',1],['Z',1],['seconds',.5]],rotate:[['X',5],['Turn',5],['Z',5]],size:[['Wide',1],['Tall',1],['Deep',1]],teleport:[['X',5],['Up',5],['Z',5]],jump:[['power',10]],speed:[['speed',4],['seconds',1]],dash:[['power',5]],monster:[['damage',5]],shoot:[['speed',10],['size',.2]],repeat:[['times',1]]};
+const FIELDS={time:[['hour',1]],wait:[['seconds',.5]],move:[['X',1],['Up',1],['Z',1]],glide:[['X',1],['Up',1],['Z',1],['seconds',.5]],rotate:[['X',5],['Turn',5],['Z',5]],size:[['Wide',1],['Tall',1],['Deep',1]],teleport:[['X',5],['Up',5],['Z',5]],jump:[['power',10]],speed:[['speed',4],['seconds',1]],dash:[['power',5]],monster:[['damage',5]],shoot:[['speed',10],['size',.2]],repeat:[['times',1]]};
 let blockSel=-1;
 const codeLines=()=>$('codetext').value.split('\n').filter(l=>l.trim());
 function putLines(lines){const text=lines.join('\n');if(text.length>600){$('codeerr').textContent='600 letters is the limit.';return false}$('codetext').value=text;codeCheck();return true}
@@ -2183,7 +2210,7 @@ function drawBlocks(){const box=$('blocks'),lines=codeLines();blockSel=Math.min(
   tool('↑','Move block up',()=>swap(i-1));tool('↓','Move block down',()=>swap(i+1));
   tool('✕','Delete block',()=>{const L=codeLines();L.splice(i,1);putLines(L);blockSel=-1;drawBlocks()});row.append(top);
   const set=value=>{const L=codeLines();L[i]=value;return putLines(L)};
-  if(c==='say'||c==='talk'){const t=document.createElement('input');t.type='text';t.maxLength=80;t.value=line.trim().slice(c.length).trim();t.setAttribute('aria-label','Words to say');t.style.width='100%';t.oninput=()=>set(c+' '+t.value);row.append(t)}
+  if(c==='say'||c==='talk'||NAMED.includes(c)){const t=document.createElement('input');t.type='text';t.maxLength=80;t.value=line.trim().slice(c.length).trim();t.setAttribute('aria-label',NAMED.includes(c)?c+' name':'Words to say');t.style.width='100%';t.oninput=()=>set(c+' '+t.value);row.append(t)}
   else if(c==='color'){const t=document.createElement('select'),now=words[1]||'red';t.setAttribute('aria-label','Color');for(const n of[...new Set([...Object.keys(COLORS),now])]){const o=document.createElement('option');o.value=o.textContent=n;t.append(o)}t.value=now;t.onchange=()=>set('color '+t.value);row.append(t)}
   else if(Object.hasOwn(FIELDS,c)){const values=words.slice(1);
    FIELDS[c].forEach(([label,step],n)=>{const f=document.createElement('div');f.className='num';const s=document.createElement('span');s.textContent=label;
@@ -2243,7 +2270,7 @@ function drawShots(){for(const a of G.shots){
 
 /* one code window for Studio parts and for tools */
 let codeTool=false,codeDone=null;
-function openCode(tool,code,done){codeTool=tool;codeDone=done;codeButtons();$('codetitle').textContent=tool?'What your tool does':'Code for this part';$('codetext').placeholder=tool?'on use\nswing\ndash 40':'on touch\nsay You found me!\ncolor green';
+function openCode(tool,code,done,server){codeServer=!!server;codeTool=tool;codeDone=done;codeButtons();$('codetitle').textContent=tool?'What your tool does':server?'Server script':'Code for this part';$('codetext').placeholder=tool?'on use\nswing\ndash 40':'on touch\nsay You found me!\ncolor green';
  $('codetext').value=code||'';codeCheck();blockSel=-1;$('codetext').classList.add('hide');$('blocks').classList.remove('hide');$('codemode').textContent='Type it instead';drawBlocks();$('codeed').classList.remove('hide')}
 $('scode').onclick=()=>{const q=selPart();if(!q)return;openCode(false,q.code,text=>{mark();q.code=text;keepG();$('smsg').textContent=text?'Code saved on this part. Press Test to try it.':'Code removed.'})};
 $('codetext').oninput=codeCheck;
@@ -2252,10 +2279,49 @@ $('codesave').onclick=()=>{if(!codeCheck())return;codeDone($('codetext').value.t
 const PARTBTNS=[['On touch','on touch\n'],['On start','on start\n'],['Say','say Hello!\n'],['Wait','wait 1\n'],['Color','color red\n'],['Glide','glide 0 10 0 2\n'],['Rotate','rotate 0 15 0\n'],['Hide','hide\n'],['Show','show\n'],['Ghost','ghost\n'],['Solid','solid\n'],['Jump','jump 90\n'],['Speed','speed 32 5\n'],['Teleport','teleport 0 10 0\n'],['Kill','kill\n'],['Win','win\n'],['Repeat','repeat 3\nend\n'],['Forever','forever\nwait 1\nend\n'],['Move','move 0 5 0\n'],['Size','size 8 1 8\n']];
 const TOOLBTNS=[['On use','on use\n'],['On equip','on equip\n'],['Swing','swing\n'],['Bomb code','on use\nswing\nbomb\n'],['Gun code','on use\nshoot 150 0.6\n'],['Dash','dash 40\n'],['Bomb','bomb\n'],['Shoot','shoot 150 0.6\n'],['Say','say Hello!\n'],['Wait','wait 1\n'],['Color','color red\n'],['Jump','jump 90\n'],['Speed','speed 32 5\n'],['Glide','glide 0 0 2 0.2\n'],['Rotate','rotate 0 45 0\n'],['Hide','hide\n'],['Show','show\n'],['Repeat','repeat 3\n\nend\n'],['Forever','forever\nwait 1\n\nend\n']];
 const NPCBTNS=[['On start','on start\n'],['When near','on touch\n'],['Walk','walk\n'],['Run','run\n'],['Stand still','stand\n'],['Dialogue','talk Hello!\n'],['Monster','monster 20\n'],['Friendly','friendly\n'],['Say','say Hi\n'],['Wait','wait 1\n'],['Repeat','repeat 3\n\nend\n'],['Forever','forever\nwait 1\nend\n'],['Move','move 0 0 5\n'],['Glide','glide 0 0 10 2\n'],['Rotate','rotate 0 90 0\n'],['Hide','hide\n'],['Show','show\n'],['Color','color red\n']];
-function codeButtons(){$('codebtns').innerHTML='';for(const[label,snip]of codeTool?TOOLBTNS:selPart()?.k==='npc'?NPCBTNS:PARTBTNS){
+const SRVBTNS=[['Use part','part Part\n'],['Clone','clone Part\n'],['Destroy','destroy Part\n'],['Message','message Hello!\n'],['Set time','time 0\n'],['Say','say Hello!\n'],['Wait','wait 1\n'],['Color','color red\n'],['Glide','glide 0 10 0 2\n'],['Rotate','rotate 0 15 0\n'],['Move','move 0 5 0\n'],['Size','size 8 1 8\n'],['Hide','hide\n'],['Show','show\n'],['Repeat','repeat 3\nend\n'],['Forever','forever\nwait 1\nend\n']];
+function codeButtons(){$('codebtns').innerHTML='';for(const[label,snip]of codeTool?TOOLBTNS:codeServer?SRVBTNS:selPart()?.k==='npc'?NPCBTNS:PARTBTNS){
  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{if($('codetext').classList.contains('hide'))return addBlock(snip);const a=$('codetext'),at=a.selectionStart,before=a.value.slice(0,at),add=(before&&!before.endsWith('\n')?'\n':'')+snip;
   if(a.value.length+add.length>600)return $('codeerr').textContent='600 letters is the limit.';a.setRangeText(add,at,a.selectionEnd,'end');codeCheck()};$('codebtns').append(b)}}
 
+/* ---------- Explorer: the services of a place ---------- */
+const STORES={'':'Workspace',rep:'ReplicatedStorage',srv:'ServerStorage'};
+let exOpen={'':true},codeServer=false;
+const partName=q=>q.nm||{spawn:'SpawnLocation',seat:'Seat',car:'CarPart',prop:'Propeller',npc:'NPC',kill:'KillBrick',win:'Finish',check:'Checkpoint',bounce:'BouncePad',speed:'SpeedPad'}[q.k]||{box:'Part',ball:'Ball',tube:'Cylinder',wedge:'Wedge',cone:'Cone'}[q.s]||'Part';
+function drawExplorer(){const box=$('exlist');if($('explorer').classList.contains('hide'))return;box.innerHTML='';const g=draftGame;
+ const el=(tag,props,parent)=>{const e=Object.assign(document.createElement(tag),props);parent?.append(e);return e};
+ const service=(key,title,count)=>{const open=!!exOpen[key],head=el('button',{type:'button',className:'exhead',textContent:(open?'▾ ':'▸ ')+title+(count===undefined?'':' ('+count+')')},box);head.setAttribute('aria-expanded',open);head.onclick=()=>{exOpen[key]=!open;drawExplorer()};return open?el('div',{className:'exbody'},box):null};
+ const field=(parent,label,type,value,set,attrs={})=>{const row=el('label',{className:'row'},parent);el('span',{textContent:label},row);const i=el('input',{type,...attrs},row);if(type==='checkbox')i.checked=value;else i.value=value;i[type==='range'||type==='text'?'oninput':'onchange']=()=>{set(type==='checkbox'?i.checked:type==='text'?i.value:+i.value);keepG()};return i};
+ const parts=key=>{const mine=g.parts.map((q,i)=>[q,i]).filter(([q])=>(q.in||'')===key),body=service(key,STORES[key],mine.length);if(!body)return;
+  if(key)el('p',{className:'note',textContent:'Parts kept here are not in the game until a script says: clone Name'},body);
+  for(const[q,i]of mine){const b=el('button',{type:'button',className:'exitem'+(i===sel3?' on':''),textContent:partName(q)+(q.code?'  </>':'')},body);b.onclick=()=>{sel3=i;scam.t=[...q.p];$('explorer').classList.add('hide');syncSel();$('smsg').textContent='Selected '+partName(q)+'. Rename or move it between services below.'}}};
+ parts('');
+ let body=service('light','Lighting');if(body){const L=g.light||={time:14,bright:1,fog:false};
+  const time=field(body,'Time of day','range',L.time,v=>L.time=v,{min:0,max:24,step:.5});field(body,'Brightness','range',L.bright,v=>L.bright=v,{min:.4,max:1.5,step:.1});field(body,'Thick fog','checkbox',L.fog,v=>L.fog=v);}
+ parts('rep');parts('srv');
+ const scripts=g.scripts||=[];body=service('sss','ServerScriptService',scripts.length);if(body){el('p',{className:'note',textContent:'Scripts here run when the game starts.'},body);
+  scripts.forEach((s,i)=>{const row=el('div',{className:'row'},body),n=el('input',{type:'text',maxLength:16,value:s.nm},row);n.setAttribute('aria-label','Script name');n.oninput=()=>{s.nm=n.value;keepG()};
+   el('button',{type:'button',className:'go',textContent:'Edit'},row).onclick=()=>openCode(false,s.code,text=>{s.code=text;keepG()},true);
+   el('button',{type:'button',textContent:'Delete'},row).onclick=()=>{scripts.splice(i,1);keepG();drawExplorer()}});
+  el('button',{type:'button',textContent:'+ Script'},body).onclick=()=>{if(scripts.length>=10)return;scripts.push({nm:'Script',code:''});keepG();drawExplorer()}}
+ body=service('plr','StarterPlayer');if(body){const P=g.player||={walk:16,jump:50};field(body,'Walk speed','number',P.walk,v=>P.walk=v,{min:8,max:60});field(body,'Jump power','number',P.jump,v=>P.jump=v,{min:20,max:150})}
+ body=service('pack','StarterPack');if(body){const K=g.pack||={speed:true,grav:true,hold:''};field(body,'Allow Speed Coil','checkbox',K.speed,v=>K.speed=v);field(body,'Allow Gravity Coil','checkbox',K.grav,v=>K.grav=v);
+  const row=el('label',{className:'row'},body);el('span',{textContent:'Start holding'},row);const s=el('select',{},row);for(const[v,t]of[['','Nothing'],['speed','Speed Coil'],['grav','Gravity Coil']])el('option',{value:v,textContent:t},s);s.value=K.hold;s.onchange=()=>{K.hold=s.value;keepG()}}
+ body=service('gui','StarterGui');if(body){const U=g.gui||={text:'',color:'#ffffff'};el('p',{className:'note',textContent:'Text shown at the top of every player\'s screen.'},body);field(body,'Text','text',U.text,v=>U.text=v,{maxLength:60});field(body,'Color','color',U.color,v=>U.color=v)}}
+$('sexplore').onclick=()=>{$('explorer').classList.remove('hide');drawExplorer()};
+$('exclose').onclick=()=>$('explorer').classList.add('hide');
+$('sname').onchange=e=>{const q=selPart();if(!q)return;mark();q.nm=e.target.value.trim().slice(0,16);keepG()};
+$('sin').onchange=e=>{const q=selPart();if(!q)return;mark();if(e.target.value)q.in=e.target.value;else delete q.in;keepG();syncSel();$('smsg').textContent=q.in?'Moved to '+STORES[q.in]+'. It stays out of the game until a script clones it.':'Moved to Workspace.'};
+
+/* ---------- services while a game runs ---------- */
+const named=(list,name)=>list.filter(q=>partName(q).toLowerCase()===name.toLowerCase());
+function cloneParts(name){const from=[...G.store,...G.origin];let found=named(from.filter(q=>q.in),name);if(!found.length)found=named(from,name);
+ for(const src of found){if(G.W.length>=300)break;if(src.k==='npc'||src.k==='seat')continue;const q={...src,p:[...src.p],r:[...src.r],d:[...src.d]};delete q.in;reshape(q);G.W.push(q);q.prog=q.code?compile(q.code).on:null;if(q.prog?.start.length)G.threads.push(newThread(q,q.prog.start))}}
+function destroyParts(name){const gone=new Set(named(G.W,name).filter(q=>!q.car));if(!gone.size)return;G.W=G.W.filter(q=>!gone.has(q));G.threads=G.threads.filter(t=>!gone.has(t.q));if(gone.has(G.under))G.under=null}
+function gui(text,color){const b=$('guitext');b.textContent=text;b.style.color=color||'#fff';b.classList.toggle('hide',!text)}
+/* the colour of daylight at an hour of the day */
+const SKYLIGHT=[[0,[.26,.31,.52]],[5,[.32,.34,.54]],[6.5,[1,.72,.6]],[9,[1,.97,.93]],[12,[1,1,1]],[16,[1,.96,.9]],[18,[1,.68,.48]],[20,[.38,.36,.58]],[24,[.26,.31,.52]]];
+function tintOf(L){if(!L)return[1,1,1];const h=L.time;let i=1;while(i<SKYLIGHT.length-1&&SKYLIGHT[i][0]<h)i++;const[a,x]=SKYLIGHT[i-1],[b,y]=SKYLIGHT[i],k=Math.max(0,Math.min(1,(h-a)/(b-a)));return x.map((v,n)=>(v+(y[n]-v)*k)*L.bright)}
 requestAnimationFrame(frame);
 initAccounts();connectRoom();
 window.claude?.hot?.snapshot?.(()=>({kind:G&&G.kind}));
