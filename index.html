@@ -886,7 +886,7 @@ function updateOthers(dt){
   if(o.sw!==undefined&&q.sw!==o.sw)o.swingT=.4;o.sw=q.sw;
   if(usesTools(q.n)&&Array.isArray(q.pj)){const seen=o.seenShots||(o.seenShots=new Set);for(const d of q.pj.slice(0,8))if(Array.isArray(d)&&!seen.has(d[1])){seen.add(d[1]);addShot(d,false)}};o.swing=num(q.s,-2,2,0);o.jump=!!q.j;o.dead=!!q.d;
   peerShip(peer.peer,q,k);
-  o.sit=false;if(Array.isArray(q.dr)&&q.dr.every(Number.isFinite)){const c=G.cars?.[q.dr[0]];if(c&&G.car!==c&&!c.wreck){o.sit=true;const far=c.remote<=clock,k2=far?1:k;c.remote=clock+1;[c.x,c.y,c.z]=[c.x,c.y,c.z].map((v,i)=>v+(Math.max(-600,Math.min(600,q.dr[i+1]))-v)*k2);c.h+=Math.atan2(Math.sin(q.dr[4]-c.h),Math.cos(q.dr[4]-c.h))*k2;c.v=0;c.tp=Math.max(-.6,Math.min(.6,q.dr[5]||0));c.tr=Math.max(-.6,Math.min(.6,q.dr[6]||0));placeCar(c)}}
+  o.sit=false;if(Array.isArray(q.dr)&&q.dr.every(Number.isFinite)){const c=G.cars?.[q.dr[0]];if(c&&G.car!==c&&c.wreck){o.sit=true;c.remote=clock+1;shiftWreck(c,q.dr)}else if(c&&G.car!==c){o.sit=true;const far=c.remote<=clock,k2=far?1:k;c.remote=clock+1;[c.x,c.y,c.z]=[c.x,c.y,c.z].map((v,i)=>v+(Math.max(-600,Math.min(600,q.dr[i+1]))-v)*k2);c.h+=Math.atan2(Math.sin(q.dr[4]-c.h),Math.cos(q.dr[4]-c.h))*k2;c.v=0;c.tp=Math.max(-.6,Math.min(.6,q.dr[5]||0));c.tr=Math.max(-.6,Math.min(.6,q.dr[6]||0));placeCar(c)}}
   if(q.m&&q.m.i!==o.seq){o.seq=q.m.i;o.say=String(q.m.t).slice(0,80);o.bubble=6;chat(q.n,o.say);o.sig=''}
   if(o.bubble>0&&(o.bubble-=dt)<=0)o.sig='';
   const sig=q.n+verified(q.n)+(o.bubble>0?o.say:'');
@@ -975,10 +975,10 @@ function startCars(){for(const c of G.cars||[])for(const part of c.soft?.parts||
 /* flyers also tip their nose and bank, around the vehicle's own axes */
 function placeCar(c){const R=c.fly?mul(RY(c.yaw+c.h),mul(RX(-c.tp),mul(RZ(c.tr),RY(-c.yaw)))):RY(c.h);
  for(const{q,o,r}of c.home){q.p=add3([c.x,c.y,c.z],[0,1,2].map(i=>R[i]*o[0]+R[4+i]*o[1]+R[8+i]*o[2]));q.r=toAngles(mul(R,rotM(r)));reshape(q)}}
-function resetCar(c){if(c.saved){for(const o of c.saved)o.q.hidden=o.hidden;for(const part of c.soft?.parts||[])if(part.mesh)view?.drop(part.mesh);c.saved=c.soft=c.smoke=null;c.wreck=0}[c.x,c.y,c.z]=c.start;c.h=c.v=c.vy=c.boost=c.tp=c.tr=0;placeCar(c)}
-function leaveCar(){const c=G.car;if(!c)return;G.car=null;G.carWait=1.2;const p=G.p,side=turn([1,0,0],c.yaw+c.h),off=c.w+1.5;p.x=c.x+side[0]*off;p.z=c.z+side[2]*off;p.y=c.y+1;p.vy=30;p.ground=false}
-function enterCar(c){if(G.car||c.remote>clock||G.p.dead)return;G.car=c;G.under=null;jumpHeld=false;keys.Space=false;if(c.fly)award('pilot');chat('',c.fly?'Push up to fly, left and right to turn. Hold Up or Down to change height. Get out to leave.':'Push up to drive, left and right to steer. Jump to get out.')}
-const nearCar=()=>G.cars?.find(c=>!(c.remote>clock)&&!c.wreck&&Math.hypot(G.p.x-c.x,G.p.z-c.z)<Math.max(7,c.w+3)&&Math.abs(G.p.y-c.y)<8);
+function resetCar(c){if(c.saved){for(const o of c.saved)o.q.hidden=o.hidden;for(const part of c.soft?.parts||[])if(part.mesh)view?.drop(part.mesh);c.saved=c.soft=null;c.wreck=0}[c.x,c.y,c.z]=c.start;c.h=c.v=c.vy=c.boost=c.tp=c.tr=0;placeCar(c)}
+function leaveCar(){const c=G.car;if(!c)return;G.car=null;G.carWait=1.2;const p=G.p,side=turn([1,0,0],c.yaw+c.h),off=c.w+1.5;p.x=c.x+side[0]*off;p.z=c.z+side[2]*off;p.y=c.y+1;p.vy=c.wreck?0:30;p.ground=false}
+function enterCar(c){if(G.car||c.remote>clock||G.p.dead)return;G.car=c;G.under=null;jumpHeld=false;keys.Space=false;if(c.soft)c.soft.still=0;if(c.fly)award('pilot');chat('',c.fly?'Push up to fly, left and right to turn. Hold Up or Down to change height. Get out to leave.':'Push up to drive, left and right to steer. Jump to get out.')}
+const nearCar=()=>G.cars?.find(c=>!(c.remote>clock)&&Math.hypot(G.p.x-c.x,G.p.z-c.z)<Math.max(7,c.w+3)&&Math.abs(G.p.y-c.y)<8);
 function rayBox(e,dir,b){let lo=0,hi=1e9;const c=[b.x,b.y,b.z],d=[b.sx,b.sy,b.sz];for(let i=0;i<3;i++){const inv=1/(dir[i]||1e-9);let a=(c[i]-d[i]/2-e[i])*inv,z=(c[i]+d[i]/2-e[i])*inv;if(a>z)[a,z]=[z,a];lo=Math.max(lo,a);hi=Math.min(hi,z)}return lo<=hi?lo:-1}
 function castSolid(e,dir){let best=null;for(const q of G.W){if(q.car||q.hidden||q.ghost)continue;const t=q.axes?rayPart(e,dir,q):rayBox(e,dir,q);if(t>=0&&(!best||t<best.t))best={t,q}}return best}
 function carHit(c,q){if(G.car!==c)return;if(q.prog)touched(q);
@@ -1012,8 +1012,11 @@ const STUFF={metal:{stiff:.4,damp:.2,give:.012,set:.8,snap:1.4,joint:.9},'':{sti
  wood:{stiff:.6,damp:.2,give:1,set:0,snap:.11,joint:.14},glass:{stiff:.6,damp:.2,give:1,set:0,snap:.07,joint:.09},neon:{stiff:.6,damp:.2,give:1,set:0,snap:.07,joint:.09}};
 const brittle=m=>m==='glass'||m==='neon';
 function softBody(c,vel){const nodes=[],beams=[],parts=[],loads=c.home.filter(h=>!h.q.hidden),step=loads.length>14?3:loads.length>7?2.6:2.2;
- const node=(p,part)=>{nodes.push({p:[...p],o:[p[0]-vel[0]/400,p[1]-vel[1]/400,p[2]-vel[2]/400],part,wheel:part.q.s==='tube'});return nodes.length-1};
- const beam=(a,b,m,snap)=>{const L=Math.hypot(...add3(nodes[a].p,nodes[b].p,-1));if(L>.01)beams.push({a,b,L,L0:L,m,snap:snap??m.snap,dead:false,part:nodes[a].part===nodes[b].part?nodes[a].part:null})};
+ const node=(p,part)=>{nodes.push({p:[...p],rest:[...p],o:[p[0]-vel[0]/400,p[1]-vel[1]/400,p[2]-vel[2]/400],part,wheel:part.q.s==='tube',dmg:0});return nodes.length-1};
+ /* a real car has a stiff cabin and ends that are built to fold */
+ const front=turn([0,0,1],c.yaw+c.h),zones=new Map,zone=(m,a,b)=>{if(m!==STUFF.metal&&m!==STUFF[''])return m;const mid=add3(nodes[a].p,nodes[b].p,1),cab=Math.abs((mid[0]/2-c.seat.p[0])*front[0]+(mid[2]/2-c.seat.p[2])*front[2])<2.8,key=(m===STUFF.metal?'m':'p')+cab;
+  if(!zones.has(key))zones.set(key,cab?{...m,stiff:m.stiff*1.25,give:m.give*5,set:m.set*.5,snap:m.snap*1.4}:m===STUFF.metal?{...m,stiff:.34,give:.008,set:.9}:m);return zones.get(key)};
+ const beam=(a,b,m,snap)=>{const Z=zone(m,a,b);const L=Math.hypot(...add3(nodes[a].p,nodes[b].p,-1));if(L>.01)beams.push({a,b,L,L0:L,m:Z,metal:m===STUFF.metal,snap:snap??Z.snap,dead:false,part:nodes[a].part===nodes[b].part?nodes[a].part:null})};
  for(const{q}of loads){const n=q.d.map(v=>Math.max(2,Math.min(6,Math.round(v/step)+1))),m=STUFF[q.mat||'']||STUFF[''],part={q,n,m,ids:[],cells:[],broke:0,total:0};parts.push(part);
   const id=(i,j,k)=>part.ids[(i*n[1]+j)*n[2]+k];
   for(let i=0;i<n[0];i++)for(let j=0;j<n[1];j++)for(let k=0;k<n[2];k++){const l=[i,j,k].map((v,a)=>(v/(n[a]-1)-.5)*q.d[a]);part.ids.push(node([0,1,2].map(a=>q.p[a]+q.axes[0][a]*l[0]+q.axes[1][a]*l[1]+q.axes[2][a]*l[2]),part))}
@@ -1025,19 +1028,36 @@ function softBody(c,vel){const nodes=[],beams=[],parts=[],loads=c.home.filter(h=
   for(const a of A.ids)for(const b of B.ids){const d=Math.hypot(...add3(nodes[a].p,nodes[b].p,-1));if(d<2.6)near.push([d,a,b])}
   near.sort((u,v)=>u[0]-v[0]);for(const[,a,b]of near.slice(0,24))beam(a,b,A.m.joint<B.m.joint?A.m:B.m,Math.min(A.m.joint,B.m.joint))}
  const solids=G.W.filter(q=>!q.car&&!q.hidden&&!q.ghost).map(q=>q.axes?{p:q.p,h:q.d.map(v=>v/2),a:q.axes,r:Math.hypot(...q.d)/2}:{p:[q.x,q.y,q.z],h:[q.sx/2,q.sy/2,q.sz/2],a:WORLD,r:Math.hypot(q.sx,q.sy,q.sz)/2});
- return{nodes,beams,parts,solids,time:0,still:0,acc:0,hit:0}}
+ /* how the seat sits among the weights, so the driver can stay in it however the car ends up */
+ const mid=[0,0,0];for(const n of nodes)for(let i=0;i<3;i++)mid[i]+=n.p[i]/nodes.length;const right=turn([1,0,0],c.yaw+c.h),up=[0,1,0],loc=v=>[dot(v,right),dot(v,up),dot(v,front)];
+ for(const n of nodes)n.l=loc(add3(n.p,mid,-1));
+ if(!nodes.some(n=>n.wheel)){const low=Math.min(...nodes.map(n=>n.l[1]));for(const n of nodes)n.wheel=n.l[1]<low+.3}
+ return{nodes,beams,parts,solids,time:0,still:0,acc:0,hit:0,seat:loc(add3(c.seat.p,mid,-1)),drive:null}}
+/* where the body is now, and which way it points */
+function frameOf(s){const mid=[0,0,0],ax=[[0,0,0],[0,0,0],[0,0,0]],N=s.nodes.filter(n=>!n.out&&!n.wheel);for(const n of N)for(let i=0;i<3;i++)mid[i]+=n.p[i]/N.length;
+ for(const n of N){const d=add3(n.p,mid,-1);for(let a=0;a<3;a++)for(let b=0;b<3;b++)ax[a][b]+=d[b]*n.l[a]}
+ const unit=v=>{const l=Math.hypot(...v)||1;return[v[0]/l,v[1]/l,v[2]/l]},z=unit(ax[2]),y=unit(add3(ax[1],z,-dot(ax[1],z))),x=cross(y,z);
+ const at=l=>[0,1,2].map(i=>mid[i]+x[i]*l[0]+y[i]*l[1]+z[i]*l[2]);return{mid,x,y,z,at}}
+/* tyres grip sideways and roll forwards; the engine only pushes wheels that are on the ground and still attached */
+function tyres(s,F,H){const d=s.drive;for(const n of s.nodes){if(!n.wheel||!n.ground||n.out)continue;const front=n.l[2]>0,turnBy=d&&front?-d.steer*.5:0,
+  w=[F.z[0]*Math.cos(turnBy)+F.x[0]*Math.sin(turnBy),0,F.z[2]*Math.cos(turnBy)+F.x[2]*Math.sin(turnBy)],l=Math.hypot(w[0],w[2])||1;w[0]/=l;w[2]/=l;
+  const vx=n.p[0]-n.o[0],vz=n.p[2]-n.o[2];let vf=vx*w[0]+vz*w[2],vl=vx*w[2]-vz*w[0];vl*=.94;
+  if(d&&d.gas&&n.part.on){const want=d.gas*d.top*(d.gas<0?.4:1)*H;vf+=Math.max(-40*H*H,Math.min(40*H*H,want-vf))}else vf*=.9992;
+  n.o[0]=n.p[0]-(w[0]*vf+w[2]*vl);n.o[2]=n.p[2]-(w[2]*vf-w[0]*vl)}}
 function collide(s,n,list){for(const q of list){const dx=n.p[0]-q.p[0],dy=n.p[1]-q.p[1],dz=n.p[2]-q.p[2];let best=1e9,axis=0,sign=1;
   for(let i=0;i<3;i++){const a=q.a[i],l=dx*a[0]+dy*a[1]+dz*a[2],pen=q.h[i]+.08-Math.abs(l);if(pen<=0){best=-1;break}
    /* leave through the face it came in by, not merely the nearest one */
    const before=(n.o[0]-q.p[0])*a[0]+(n.o[1]-q.p[1])*a[1]+(n.o[2]-q.p[2])*a[2],score=pen+(Math.abs(before)>=q.h[i]?-100:0);if(score<best-0||best===1e9){best=score;axis=i;sign=(Math.abs(before)>=q.h[i]?before:l)<0?-1:1}}
   if(best===-1)continue;
   const a=q.a[axis],l=dx*a[0]+dy*a[1]+dz*a[2],push=sign*(q.h[axis]+.08)-l,v=[n.p[0]-n.o[0],n.p[1]-n.o[1],n.p[2]-n.o[2]],vn=v[0]*a[0]+v[1]*a[1]+v[2]*a[2],grip=n.wheel?.004:.045;
-  if(Math.abs(vn)>.03)s.hit=Math.max(s.hit,Math.abs(vn));
+  if(Math.abs(vn)>.03)s.hit=Math.max(s.hit,Math.abs(vn));if(a[1]*sign>.7)n.ground=true;
   for(let i=0;i<3;i++){n.p[i]+=a[i]*push;n.o[i]=n.p[i]-(v[i]-a[i]*vn)*(1-grip)}}}
 function softStep(s,dt){const H=1/400,N=s.nodes,B=s.beams;s.acc=Math.min(s.acc+dt,.07);
  /* only the walls and floors close to the wreck need checking */
  const mid=[0,0,0];for(const n of N)for(let i=0;i<3;i++)mid[i]+=n.p[i]/N.length;let reach=0;for(const n of N)reach=Math.max(reach,Math.hypot(...add3(n.p,mid,-1)));
  const near=s.solids.filter(q=>Math.hypot(...add3(q.p,mid,-1))<q.r+reach+8);
+ for(const part of s.parts)part.on=false;for(const b of s.beams)if(!b.dead&&!b.part){s.nodes[b.a].part.on=true;s.nodes[b.b].part.on=true}
+ const F=frameOf(s);
  while(s.acc>=H){s.acc-=H;s.time+=H;
   for(const n of N){const v0=n.p[0]-n.o[0],v1=n.p[1]-n.o[1],v2=n.p[2]-n.o[2];n.o[0]=n.p[0];n.o[1]=n.p[1];n.o[2]=n.p[2];n.p[0]+=v0*.999;n.p[1]+=v1*.999-60*H*H;n.p[2]+=v2*.999}
   for(const b of B){if(b.dead)continue;const a=N[b.a].p,c=N[b.b].p,x=c[0]-a[0],y=c[1]-a[1],z=c[2]-a[2],len=Math.sqrt(x*x+y*y+z*z)||1e-6,strain=(len-b.L)/b.L,size=Math.abs(strain),m=b.m;
@@ -1045,7 +1065,7 @@ function softStep(s,dt){const H=1/400,N=s.nodes,B=s.beams;s.acc=Math.min(s.acc+d
    if(size>m.give){b.L=Math.max(b.L0*.4,Math.min(b.L0*1.35,b.L+(len-b.L*(1+Math.sign(strain)*m.give))*m.set))}
    const P=N[b.a].o,Q=N[b.b].o,rv=((c[0]-Q[0]-a[0]+P[0])*x+(c[1]-Q[1]-a[1]+P[1])*y+(c[2]-Q[2]-a[2]+P[2])*z)/(len*len)*m.damp*.5;P[0]-=x*rv;P[1]-=y*rv;P[2]-=z*rv;Q[0]+=x*rv;Q[1]+=y*rv;Q[2]+=z*rv;
    const k=(len-b.L)/len*m.stiff*.5;a[0]+=x*k;a[1]+=y*k;a[2]+=z*k;c[0]-=x*k;c[1]-=y*k;c[2]-=z*k}
-  for(const n of N)collide(s,n,near);
+  for(const n of N){n.ground=false;collide(s,n,near)}tyres(s,F,H);
   for(const n of N)if(n.p[1]<-80){n.p[1]=-80;n.o[1]=-80}}
  let speed=0;for(const n of N)speed+=Math.hypot(...add3(n.p,n.o,-1));speed/=N.length*H;s.still=speed<1.2?s.still+dt:0;return mid}
 /* the skin of a part: faces of its cells that have no neighbour left to hide them */
@@ -1053,10 +1073,16 @@ const FACES=[[0,-1,[0,4,6,2]],[0,1,[1,3,7,5]],[1,-1,[0,1,5,4]],[1,1,[2,6,7,3]],[
 function skin(s,part){const N=s.nodes,gone=new Set;for(const b of s.beams)if(b.dead&&b.part===part)gone.add(b.a*100000+b.b);
  const has=(a,b)=>gone.has(a*100000+b)||gone.has(b*100000+a),EDGES=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
  const live=new Map;for(const c of part.cells)if(!gone.size||!EDGES.some(([a,b])=>has(c.v[a],c.v[b])))live.set(c.at.join(),c);
- const p=[],n=[],cracks=[];
- for(const c of live.values())for(const[ax,side,f]of FACES){const next=[...c.at];next[ax]+=side;if(live.has(next.join()))continue;const q=f.map(i=>N[c.v[i]].p);
-  for(const tri of[[0,1,2],[0,2,3]]){const[A,B,C]=tri.map(i=>q[i]),e=add3(B,A,-1),g=add3(C,A,-1);let m=cross(e,g);const l=Math.hypot(...m)||1;m=[m[0]/l,m[1]/l,m[2]/l];for(const v of[A,B,C]){p.push(v[0],v[1],v[2]);n.push(m[0],m[1],m[2])}}}
+ /* sheet metal and plastic crease where they were bent: each face is cut finer and folded by how much damage is there */
+ const soft=!part.q.mat||part.q.mat==='metal',depth=part.q.mat==='metal'?.6:.3,p=[],n=[];
+ const noise=(v,k)=>{const h=Math.sin(v[0]*12.9898+v[1]*78.233+v[2]*37.719+k*11.13)*43758.5453;return h-Math.floor(h)-.5};
+ for(const c of live.values())for(const[ax,side,f]of FACES){const next=[...c.at];next[ax]+=side;if(live.has(next.join()))continue;const q=f.map(i=>N[c.v[i]]);
+  const G4=soft&&q.some(v=>v.dmg>.02)?4:1,at=(u,v)=>{const w=[(1-u)*(1-v),u*(1-v),u*v,(1-u)*v],pos=[0,0,0],rest=[0,0,0];let dmg=0;for(let i=0;i<4;i++){dmg+=q[i].dmg*w[i];for(let a=0;a<3;a++){pos[a]+=q[i].p[a]*w[i];rest[a]+=q[i].rest[a]*w[i]}}
+    if(soft&&dmg>.02){const key=rest.map(x=>Math.round(x*64)/64),size=Math.min(depth,(dmg-.02)*1.8);for(let a=0;a<3;a++)pos[a]+=noise(key,a)*size}return pos};
+  const grid=[];for(let i=0;i<=G4;i++)for(let j=0;j<=G4;j++)grid.push(at(i/G4,j/G4));const g=(i,j)=>grid[i*(G4+1)+j];
+  for(let i=0;i<G4;i++)for(let j=0;j<G4;j++)for(const[A,B,C]of[[g(i,j),g(i+1,j),g(i+1,j+1)],[g(i,j),g(i+1,j+1),g(i,j+1)]]){let m=cross(add3(B,A,-1),add3(C,A,-1));const l=Math.hypot(...m)||1;m=[m[0]/l,m[1]/l,m[2]/l];for(const v of[A,B,C]){p.push(v[0],v[1],v[2]);n.push(m[0],m[1],m[2])}}}
  return{p,n}}
+function damage(s){for(const n of s.nodes)n.dmg=0;for(const b of s.beams){if(b.dead)continue;const k=Math.abs(b.L-b.L0)/b.L0;for(const i of[b.a,b.b])if(s.nodes[i].dmg<k)s.nodes[i].dmg=k}}
 /* a wheel or other rounded part keeps its shape, and follows where its lattice went */
 function fitted(s,part){const N=s.nodes,n=part.n,at=(i,j,k)=>N[part.ids[(i*n[1]+j)*n[2]+k]].p,mid=[0,0,0],ax=[[0,0,0],[0,0,0],[0,0,0]];
  for(const id of part.ids)for(let i=0;i<3;i++)mid[i]+=N[id].p[i]/part.ids.length;
@@ -1065,13 +1091,14 @@ function fitted(s,part){const N=s.nodes,n=part.n,at=(i,j,k)=>N[part.ids[(i*n[1]+
  return{...part.q,hidden:false,p:mid,r:toAngles(new Float32Array([...x,0,...y,0,...z,0,0,0,0,1]))}}
 function crashCar(c,speed,face=1){if(!c||c.wreck||!c.crash)return;const driven=G.car===c,f=turn([0,0,1],c.yaw+c.h),dir=face<0?-1:1;
  const vel=face?[f[0]*dir*speed,c.fly?c.vy:0,f[2]*dir*speed]:[f[0]*c.v,-speed,f[2]*c.v];
- c.wreck=14;c.boom=clock;c.v=c.vy=0;c.remote=0;c.saved=c.home.map(({q})=>({q,hidden:q.hidden}));c.soft=softBody(c,vel);c.smoke=[];c.smokeT=0;
+ c.wreck=14;c.boom=clock;c.v=c.vy=0;c.remote=0;c.saved=c.home.map(({q})=>({q,hidden:q.hidden}));c.soft=softBody(c,vel);c.wreck=20;
  for(const part of c.soft.parts){part.q.hidden=true;part.mesh=null}
  if(Math.hypot(G.p.x-c.x,G.p.z-c.z)<45)G.shake={t:clock,k:Math.min(.8,speed/80)};
- if(!driven)return;const p=G.p;G.car=null;G.carWait=2;G.crashOut={i:G.cars.indexOf(c),v:Math.round(speed),n:Date.now(),face,at:clock};
- const side=turn([1,0,0],c.yaw+c.h);p.x+=side[0]*(c.w+2);p.z+=side[2]*(c.w+2);p.y+=1;p.vy=8;p.ground=false;
- p.hp=Math.max(0,p.hp-Math.min(90,speed*.8));p.hurtAt=clock;$('hurt').style.opacity=.55;setTimeout(()=>$('hurt').style.opacity=0,200);chat('','CRASH!');if(!p.hp)die()}
-function wreckStep(c,dt){const s=c.soft;
+ if(!driven)return;const p=G.p;G.crashOut={i:G.cars.indexOf(c),v:Math.round(speed),n:Date.now(),face,at:clock};
+ /* it hurts, but it never kills you or throws you out */
+ p.hp=Math.max(Math.min(p.hp,5),p.hp-Math.min(60,speed*.6));p.hurtAt=clock;$('hurt').style.opacity=.45;setTimeout(()=>$('hurt').style.opacity=0,160);chat('','CRASH!')}
+function wreckStep(c,dt,gas,steer){const s=c.soft,driven=G.car===c;
+ s.drive=driven&&!c.fly?{gas:Math.abs(gas)>.15?gas:0,steer,top:c.sp}:null;if(s.drive&&(s.drive.gas||steer))s.still=0;
  if(s.still<1.5){s.hit=0;softStep(s,dt);s.dirty=true;
   /* glass and neon crack first, then fall apart into pieces that keep the speed they had */
   for(const part of s.parts){if(!brittle(part.q.mat)||part.gone)continue;const broken=part.broke/part.total;if(broken>.002&&!part.cracks)part.cracks=crackLines(part.q.d);
@@ -1080,12 +1107,14 @@ function wreckStep(c,dt){const s=c.soft;
      c.soft.shards??=[];s.shards.push({q:o,v:add3([0,0,0],add3(n.p,n.o,-1),320),spin:[rnd(200),rnd(200),rnd(200)]})}
     const dead=new Set(part.ids);s.beams=s.beams.filter(b=>!dead.has(b.a)&&!dead.has(b.b));s.nodes.forEach((n,i)=>{if(dead.has(i)){n.o=[...n.p];n.out=true}})}}}
  for(const b of s.shards||[])fall(b,dt);
- /* a little steam from the crushed end */
- const age=clock-c.boom;if((c.smokeT-=dt)<=0&&age>.8&&age<9&&speedHurt(s)){c.smokeT=.22;const n=s.nodes[s.front??=0];c.smoke.push({p:add3(n.p,[rnd(1),.4,rnd(1)]),v:[rnd(.8),2.2+Math.random(),rnd(.8)],age:0})}
- for(const m of c.smoke){m.age+=dt;m.p=add3(m.p,m.v,dt)}c.smoke=c.smoke.filter(m=>m.age<1.8);
- if((c.wreck-=dt)<=0)resetCar(c)}
-/* only a metal body that really got bent steams */
-function speedHurt(s){if(s.bent===undefined||s.time<1){let worst=0,at=0;for(const b of s.beams)if(b.m===STUFF.metal){const k=Math.abs(b.L-b.L0)/b.L0;if(k>worst){worst=k;at=b.a}}s.bent=worst;s.front=at}return s.bent>.18}
+ /* the vehicle is wherever its seat has got to */
+ const F=frameOf(s),at=F.at(s.seat);c.v=driven?(at[0]-c.x)*F.z[0]/dt+(at[2]-c.z)*F.z[2]/dt:0;[c.x,c.y,c.z]=at;c.h=Math.atan2(F.z[0],F.z[2])-c.yaw;
+ if(c.y<-60){const was=driven;resetCar(c);if(was)die();return}
+ if(driven||c.remote>clock)c.wreck=20;else if((c.wreck-=dt)<=0)resetCar(c)}
+/* someone else is driving a wreck: carry our copy of it to where theirs is */
+function shiftWreck(c,d){const s=c.soft,F=frameOf(s),at=F.at(s.seat),to=[d[1],d[2],d[3]].map(v=>Math.max(-600,Math.min(600,v)));if(!to.every(Number.isFinite))return;
+ const turnBy=c.yaw+d[4]-Math.atan2(F.z[0],F.z[2]),cs=Math.cos(turnBy),sn=Math.sin(turnBy);if(Math.hypot(...add3(to,at,-1))<.3&&Math.abs(Math.atan2(sn,cs))<.05)return;
+ for(const n of s.nodes){if(n.out)continue;const x=n.p[0]-at[0],z=n.p[2]-at[2];n.p=[to[0]+x*cs+z*sn,n.p[1]+to[1]-at[1],to[2]-x*sn+z*cs];n.o=[...n.p]}s.dirty=true}
 function fall(b,dt){const q=b.q,v=b.v,half=.08;if(b.rest)return;v[1]-=60*dt;q.p=add3(q.p,v,dt);q.r=q.r.map((r,i)=>r+b.spin[i]*dt);
  const down=castSolid([q.p[0],q.p[1]+3,q.p[2]],[0,-1,0]);if(down&&down.t>0&&down.t-3<half){q.p[1]+=half-(down.t-3);v[1]=0;v[0]*=.8;v[2]*=.8;b.spin=b.spin.map(x=>x*.6);if(Math.hypot(v[0],v[2])<.6){b.rest=true;q.r=[0,q.r[1],0]}}
  if(q.p[1]<-80)b.rest=true;reshape(q)}
@@ -1096,13 +1125,13 @@ function crackLines(d){const out=[];for(const a of[0,1,2])for(const side of[0,1]
 function inPart(s,part,f){const n=part.n,i=f.map((v,a)=>Math.min(n[a]-2,Math.floor(v*(n[a]-1)))),t=f.map((v,a)=>v*(n[a]-1)-i[a]),out=[0,0,0];
  for(let b=0;b<8;b++){let w=1;const k=[0,1,2].map(a=>{const hi=b>>a&1;w*=hi?t[a]:1-t[a];return i[a]+hi}),p=s.nodes[part.ids[(k[0]*n[1]+k[1])*n[2]+k[2]]].p;for(let a=0;a<3;a++)out[a]+=p[a]*w}return out}
 function drawCrash(){for(const c of G.cars||[]){const s=c.soft;if(!c.wreck||!s)continue;
+  if(s.dirty)damage(s);
   for(const part of s.parts){if(part.gone)continue;if(part.q.s!=='box'){view.part(fitted(s,part));continue}
    if(!part.mesh||s.dirty){const k=skin(s,part);part.mesh=view.soft(part.mesh,k.p,k.n)}view.bent(part.mesh,part.q);
    if(part.cracks)for(const[from,to,side,ax]of part.cracks){const a=inPart(s,part,from),b=inPart(s,part,to),mid=inPart(s,part,[.5,.5,.5]),m=add3(a,b,1).map(v=>v/2),d=add3(b,a,-1),len=Math.hypot(...d);if(len<.05)continue;
      const out=add3(m,mid,-1),l=Math.hypot(...out)||1,at=add3(m,out,.06/l);view.part({s:'box',c:'#ffffff',smooth:true,p:at,d:[.06,.06,len],r:[-Math.asin(d[1]/len)*180/Math.PI,Math.atan2(d[0],d[2])*180/Math.PI,0]})}}
-  s.dirty=false;for(const b of s.shards||[])view.part(b.q);
-  for(const m of c.smoke)view.puff(m.p,.2+m.age*.55,'#d8dadd',.16*(1-m.age/1.8))}}
-function driveCar(c,dt,gas,steer){if(c.wreck)return wreckStep(c,dt);if(c.remote>clock)return;if(c.fly)return flyCar(c,dt,gas,steer);
+  s.dirty=false;for(const b of s.shards||[])view.part(b.q);}}
+function driveCar(c,dt,gas,steer){if(c.wreck)return wreckStep(c,dt,gas,steer);if(c.remote>clock)return;if(c.fly)return flyCar(c,dt,gas,steer);
  const driven=G.car===c,old=[c.x,c.y,c.z,c.h];c.boost=Math.max(0,c.boost-dt);
  const target=driven?gas*c.sp*(gas<0?.4:1)*(c.boost?1.6:1):0;c.v+=Math.max(-45*dt,Math.min(45*dt,target-c.v));
  if(driven&&Math.abs(c.v)>.2)c.h-=steer*2.2*dt*Math.min(1,Math.abs(c.v)/12)*Math.sign(c.v);
@@ -1903,9 +1932,9 @@ function step(dt){
  
  if(moving){const want=Math.atan2(dx,dz);let d=Math.atan2(Math.sin(want-p.face),Math.cos(want-p.face));p.face+=d*Math.min(1,dt*14)}
  G.lift=(keys.Space||jumpHeld?1:0)-(keys.ShiftLeft||keys.KeyC||downHeld?1:0);
- if(G.car){if(!G.car.fly&&(keys.Space||jumpHeld)){jumpHeld=false;keys.Space=false;leaveCar()}
+ if(G.car){if(!G.car.fly&&!G.car.wreck&&(keys.Space||jumpHeld)){jumpHeld=false;keys.Space=false;leaveCar()}
   else{runScripts(dt);if(p!==G.p||p.dead)return;driveStep(dt,mx,mz);const c=G.car;if(!c||p!==G.p||p.dead)return;
-   p.x=c.seat.p[0];p.z=c.seat.p[2];p.y=topOf(c.seat)-1.7;p.face=c.yaw+c.h;p.vy=0;p.ground=true;p.swing=p.phase=0;
+   if(c.wreck){p.x=c.x;p.z=c.z;p.y=c.y-1.4}else{p.x=c.seat.p[0];p.z=c.seat.p[2];p.y=topOf(c.seat)-1.7}p.face=c.yaw+c.h;p.vy=0;p.ground=true;p.swing=p.phase=0;
    if(!cam&&Math.abs(c.v)>3){const d=p.face+Math.PI-G.yaw;G.yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*2.5)}return}}
  if(G.cars.length){driveStep(dt,0,0);if(p!==G.p||p.dead)return}
  if((keys.Space||jumpHeld)&&p.ground){p.vy=50;p.ground=false}
