@@ -975,10 +975,10 @@ function startCars(){for(const c of G.cars||[])for(const part of c.soft?.parts||
 /* flyers also tip their nose and bank, around the vehicle's own axes */
 function placeCar(c){const R=c.fly?mul(RY(c.yaw+c.h),mul(RX(-c.tp),mul(RZ(c.tr),RY(-c.yaw)))):RY(c.h);
  for(const{q,o,r}of c.home){q.p=add3([c.x,c.y,c.z],[0,1,2].map(i=>R[i]*o[0]+R[4+i]*o[1]+R[8+i]*o[2]));q.r=toAngles(mul(R,rotM(r)));reshape(q)}}
-function resetCar(c){if(c.saved){for(const o of c.saved)o.q.hidden=o.hidden;for(const part of c.soft?.parts||[])if(part.mesh)view?.drop(part.mesh);c.saved=c.soft=null;c.wreck=0}[c.x,c.y,c.z]=c.start;c.h=c.v=c.vy=c.boost=c.tp=c.tr=0;placeCar(c)}
+function resetCar(c){if(c.saved){for(const o of c.saved)o.q.hidden=o.hidden;for(const part of c.soft?.parts||[])if(part.mesh)view?.drop(part.mesh);c.saved=c.soft=c.blown=null;c.wreck=0}[c.x,c.y,c.z]=c.start;c.h=c.v=c.vy=c.boost=c.tp=c.tr=0;placeCar(c)}
 function leaveCar(){const c=G.car;if(!c)return;G.car=null;G.carWait=1.2;const p=G.p,side=turn([1,0,0],c.yaw+c.h),off=c.w+1.5;p.x=c.x+side[0]*off;p.z=c.z+side[2]*off;p.y=c.y+1;p.vy=c.wreck?0:30;p.ground=false}
 function enterCar(c){if(G.car||c.remote>clock||G.p.dead)return;G.car=c;G.under=null;jumpHeld=false;keys.Space=false;if(c.soft)c.soft.still=0;if(c.fly)award('pilot');chat('',c.fly?'Push up to fly, left and right to turn. Hold Up or Down to change height. Get out to leave.':'Push up to drive, left and right to steer. Jump to get out.')}
-const nearCar=()=>G.cars?.find(c=>!(c.remote>clock)&&Math.hypot(G.p.x-c.x,G.p.z-c.z)<Math.max(7,c.w+3)&&Math.abs(G.p.y-c.y)<8);
+const nearCar=()=>G.cars?.find(c=>!(c.remote>clock)&&!c.blown&&Math.hypot(G.p.x-c.x,G.p.z-c.z)<Math.max(7,c.w+3)&&Math.abs(G.p.y-c.y)<8);
 function rayBox(e,dir,b){let lo=0,hi=1e9;const c=[b.x,b.y,b.z],d=[b.sx,b.sy,b.sz];for(let i=0;i<3;i++){const inv=1/(dir[i]||1e-9);let a=(c[i]-d[i]/2-e[i])*inv,z=(c[i]+d[i]/2-e[i])*inv;if(a>z)[a,z]=[z,a];lo=Math.max(lo,a);hi=Math.min(hi,z)}return lo<=hi?lo:-1}
 function castSolid(e,dir){let best=null;for(const q of G.W){if(q.car||q.hidden||q.ghost)continue;const t=q.axes?rayPart(e,dir,q):rayBox(e,dir,q);if(t>=0&&(!best||t<best.t))best={t,q}}return best}
 function carHit(c,q){if(G.car!==c)return;if(q.prog)touched(q);
@@ -1011,30 +1011,44 @@ const rnd=n=>(Math.random()-.5)*n;
 const STUFF={metal:{stiff:.4,damp:.2,give:.012,set:.8,snap:1.4,joint:.9},'':{stiff:.45,damp:.2,give:.05,set:.35,snap:.22,joint:.12},brick:{stiff:.55,damp:.2,give:1,set:0,snap:.1,joint:.12},
  wood:{stiff:.6,damp:.2,give:1,set:0,snap:.11,joint:.14},glass:{stiff:.6,damp:.2,give:1,set:0,snap:.07,joint:.09},neon:{stiff:.6,damp:.2,give:1,set:0,snap:.07,joint:.09}};
 const brittle=m=>m==='glass'||m==='neon';
+/* a plane's or jet's wings (and tailplanes): whatever sticks well out to the side of the fuselage. A single wing that
+   spans both sides is cut at the fuselage so each half can break off on its own. */
+function wingPieces(c,loads){if(c.fly!=='plane'&&c.fly!=='jet')return loads.map(h=>({q:h.q,wing:0}));
+ const right=turn([1,0,0],c.yaw+c.h),fwd=turn([0,0,1],c.yaw+c.h),info=loads.map(({q})=>{const ext=v=>[0,1,2].reduce((t,i)=>t+Math.abs(dot(q.axes[i],v))*q.d[i]/2,0);
+  return{q,lat:dot(add3(q.p,c.seat.p,-1),right),wide:ext(right),long:ext(fwd),tall:ext([0,1,0])}});
+ const body=info.filter(e=>Math.abs(e.lat)<.6&&e.long>e.wide).sort((a,b)=>b.long-a.long)[0],fw=body?body.wide:1.5,out=[];
+ for(const{q,lat,wide,tall}of info){if(Math.abs(lat)+wide<fw+2||tall>=wide){out.push({q,wing:0});continue}
+  if(Math.abs(lat)>.8){out.push({q:{...q},wing:Math.sign(lat)});continue}
+  const i=[0,1,2].sort((a,b)=>Math.abs(dot(q.axes[b],right))-Math.abs(dot(q.axes[a],right)))[0],sign=Math.sign(dot(q.axes[i],right))||1,half=q.d[i]/2;
+  const cut=(from,to,wing)=>{if(to-from<.3)return;const d=[...q.d];d[i]=to-from;out.push({q:{...q,d,p:add3(q.p,q.axes[i],(from+to)/2*sign)},wing})};
+  cut(-half,-fw-lat,-1);cut(-fw-lat,fw-lat,0);cut(fw-lat,half,1)}
+ return out}
 function softBody(c,vel){const nodes=[],beams=[],parts=[],loads=c.home.filter(h=>!h.q.hidden),step=loads.length>14?3:loads.length>7?2.6:2.2;
  const node=(p,part)=>{nodes.push({p:[...p],rest:[...p],o:[p[0]-vel[0]/400,p[1]-vel[1]/400,p[2]-vel[2]/400],part,wheel:part.q.s==='tube',dmg:0});return nodes.length-1};
  /* a real car has a stiff cabin and ends that are built to fold */
  const front=turn([0,0,1],c.yaw+c.h),zones=new Map,zone=(m,a,b)=>{if(m!==STUFF.metal&&m!==STUFF[''])return m;const mid=add3(nodes[a].p,nodes[b].p,1),cab=Math.abs((mid[0]/2-c.seat.p[0])*front[0]+(mid[2]/2-c.seat.p[2])*front[2])<2.8,key=(m===STUFF.metal?'m':'p')+cab;
   if(!zones.has(key))zones.set(key,cab?{...m,stiff:m.stiff*1.25,give:m.give*5,set:m.set*.5,snap:m.snap*1.4}:m===STUFF.metal?{...m,stiff:.34,give:.008,set:.9}:m);return zones.get(key)};
  const beam=(a,b,m,snap)=>{const Z=zone(m,a,b);const L=Math.hypot(...add3(nodes[a].p,nodes[b].p,-1));if(L>.01)beams.push({a,b,L,L0:L,m:Z,metal:m===STUFF.metal,snap:snap??Z.snap,dead:false,part:nodes[a].part===nodes[b].part?nodes[a].part:null})};
- for(const{q}of loads){const n=q.d.map(v=>Math.max(2,Math.min(6,Math.round(v/step)+1))),m=STUFF[q.mat||'']||STUFF[''],part={q,n,m,ids:[],cells:[],broke:0,total:0};parts.push(part);
+ for(const{q,wing}of wingPieces(c,loads)){const n=q.d.map(v=>Math.max(2,Math.min(6,Math.round(v/step)+1))),m=STUFF[q.mat||'']||STUFF[''],part={q,n,m,wing,ids:[],cells:[],broke:0,total:0};parts.push(part);
   const id=(i,j,k)=>part.ids[(i*n[1]+j)*n[2]+k];
   for(let i=0;i<n[0];i++)for(let j=0;j<n[1];j++)for(let k=0;k<n[2];k++){const l=[i,j,k].map((v,a)=>(v/(n[a]-1)-.5)*q.d[a]);part.ids.push(node([0,1,2].map(a=>q.p[a]+q.axes[0][a]*l[0]+q.axes[1][a]*l[1]+q.axes[2][a]*l[2]),part))}
   for(let i=0;i<n[0];i++)for(let j=0;j<n[1];j++)for(let k=0;k<n[2];k++)for(const[x,y,z]of[[1,0,0],[0,1,0],[0,0,1],[1,1,0],[1,-1,0],[1,0,1],[1,0,-1],[0,1,1],[0,1,-1],[1,1,1],[1,1,-1],[1,-1,1],[1,-1,-1],[2,0,0],[0,2,0],[0,0,2]].filter(v=>v[0]+v[1]+v[2]!==3&&!(v[0]&&v[1]&&v[2]))){
    const u=i+x,v=j+y,w=k+z;if(u>=0&&v>=0&&w>=0&&u<n[0]&&v<n[1]&&w<n[2]){beam(id(i,j,k),id(u,v,w),m);part.total++}}
   for(let i=0;i<n[0]-1;i++)for(let j=0;j<n[1]-1;j++)for(let k=0;k<n[2]-1;k++)part.cells.push({at:[i,j,k],v:[0,1,2,3,4,5,6,7].map(b=>id(i+(b&1),j+(b>>1&1),k+(b>>2&1)))})}
  /* bolt neighbouring parts together */
- for(let x=0;x<parts.length;x++)for(let y=x+1;y<parts.length;y++){const A=parts[x],B=parts[y],near=[];
+ for(let x=0;x<parts.length;x++)for(let y=x+1;y<parts.length;y++){const A=parts[x],B=parts[y],near=[];if(A.wing!==B.wing)continue;
   for(const a of A.ids)for(const b of B.ids){const d=Math.hypot(...add3(nodes[a].p,nodes[b].p,-1));if(d<2.6)near.push([d,a,b])}
   near.sort((u,v)=>u[0]-v[0]);for(const[,a,b]of near.slice(0,24))beam(a,b,A.m.joint<B.m.joint?A.m:B.m,Math.min(A.m.joint,B.m.joint))}
  const solids=G.W.filter(q=>!q.car&&!q.hidden&&!q.ghost).map(q=>q.axes?{p:q.p,h:q.d.map(v=>v/2),a:q.axes,r:Math.hypot(...q.d)/2}:{p:[q.x,q.y,q.z],h:[q.sx/2,q.sy/2,q.sz/2],a:WORLD,r:Math.hypot(q.sx,q.sy,q.sz)/2});
  /* how the seat sits among the weights, so the driver can stay in it however the car ends up */
  const mid=[0,0,0];for(const n of nodes)for(let i=0;i<3;i++)mid[i]+=n.p[i]/nodes.length;const right=turn([1,0,0],c.yaw+c.h),up=[0,1,0],loc=v=>[dot(v,right),dot(v,up),dot(v,front)];
  for(const n of nodes)n.l=loc(add3(n.p,mid,-1));
+ /* broken-off wings drift clear of the fuselage */
+ for(const n of nodes)if(n.part.wing){n.wing=n.part.wing;for(const i of[0,2])n.o[i]-=right[i]*n.wing*7/400;n.o[1]-=4/400}
  if(!nodes.some(n=>n.wheel)){const low=Math.min(...nodes.map(n=>n.l[1]));for(const n of nodes)n.wheel=n.l[1]<low+.3}
  return{nodes,beams,parts,solids,time:0,still:0,acc:0,hit:0,seat:loc(add3(c.seat.p,mid,-1)),drive:null}}
 /* where the body is now, and which way it points */
-function frameOf(s){const mid=[0,0,0],ax=[[0,0,0],[0,0,0],[0,0,0]],N=s.nodes.filter(n=>!n.out&&!n.wheel);for(const n of N)for(let i=0;i<3;i++)mid[i]+=n.p[i]/N.length;
+function frameOf(s){const mid=[0,0,0],ax=[[0,0,0],[0,0,0],[0,0,0]],N=s.nodes.filter(n=>!n.out&&!n.wheel&&!n.wing);for(const n of N)for(let i=0;i<3;i++)mid[i]+=n.p[i]/N.length;
  for(const n of N){const d=add3(n.p,mid,-1);for(let a=0;a<3;a++)for(let b=0;b<3;b++)ax[a][b]+=d[b]*n.l[a]}
  const unit=v=>{const l=Math.hypot(...v)||1;return[v[0]/l,v[1]/l,v[2]/l]},z=unit(ax[2]),y=unit(add3(ax[1],z,-dot(ax[1],z))),x=cross(y,z);
  const at=l=>[0,1,2].map(i=>mid[i]+x[i]*l[0]+y[i]*l[1]+z[i]*l[2]);return{mid,x,y,z,at}}
@@ -1089,15 +1103,30 @@ function fitted(s,part){const N=s.nodes,n=part.n,at=(i,j,k)=>N[part.ids[(i*n[1]+
  for(let i=0;i<n[0];i++)for(let j=0;j<n[1];j++)for(let k=0;k<n[2];k++){const w=[i/(n[0]-1)-.5,j/(n[1]-1)-.5,k/(n[2]-1)-.5],d=add3(at(i,j,k),mid,-1);for(let a=0;a<3;a++)for(let b=0;b<3;b++)ax[a][b]+=d[b]*w[a]}
  const unit=v=>{const l=Math.hypot(...v)||1;return[v[0]/l,v[1]/l,v[2]/l]},x=unit(ax[0]),y=unit(add3(ax[1],x,-dot(ax[1],x))),z=cross(x,y);
  return{...part.q,hidden:false,p:mid,r:toAngles(new Float32Array([...x,0,...y,0,...z,0,0,0,0,1]))}}
+/* planes and jets: the wings snap off and burn, and ten seconds later the whole aircraft blows up */
+const FUSE=10;
+function blowUp(c){const s=c.soft,F=frameOf(s),mid=F.mid;c.blown={t:clock,p:[...mid]};c.wreck=7;c.v=0;s.shards??=[];const each=Math.max(3,Math.min(12,Math.floor(130/s.parts.length)));
+ for(const part of s.parts){if(part.gone)continue;part.gone=true;for(let i=0;i<each;i++){const n=s.nodes[part.ids[Math.floor(Math.random()*part.ids.length)]],size=.4+Math.random()*1.1,out=add3(n.p,mid,-1),l=Math.hypot(...out)||1,push=18+Math.random()*30,
+   o={s:i%3?'box':'wedge',c:i%2?'#26221f':part.q.c,mat:part.q.mat,d:[size,.15+Math.random()*.5,size*(.4+Math.random())],r:[rnd(180),rnd(180),rnd(180)],smooth:true,p:add3(n.p,[rnd(1),rnd(.6),rnd(1)])};reshape(o);
+   s.shards.push({q:o,v:[out[0]/l*push+rnd(12),12+Math.random()*30,out[2]/l*push+rnd(12)],spin:[rnd(500),rnd(500),rnd(500)]})}}
+ const p=G.p,far=Math.hypot(p.x-mid[0],p.y-mid[1],p.z-mid[2]);if(far<80)G.shake={t:clock,k:Math.max(.3,1.4-far/60)};
+ if(G.car===c){G.car=null;G.carWait=2;chat('','BOOM!');die()}
+ else if(!G.car&&!p.dead&&!(p.safe>0)&&far<18){p.hp=Math.max(0,p.hp-70*(1-far/25));p.hurtAt=clock;$('hurt').style.opacity=.55;setTimeout(()=>$('hurt').style.opacity=0,180);if(!p.hp)die()}}
+function drawBlast(c){const age=clock-c.blown.t,at=c.blown.p;if(age<1.1){const k=age/1.1,R=Math.max(7,c.w*1.5);view.puff([at[0],at[1]+k*3,at[2]],R*(.35+.65*k),'#ff7a14',.8*(1-k));view.puff([at[0],at[1]+k*4,at[2]],R*.55*(1-k)+.5,'#ffe15a',.95*(1-k))}
+   if(age<2.5)for(let i=0;i<8;i++){const a=i*.8;view.puff([at[0]+Math.cos(a)*age*4,at[1]+1+age*(3+i%3),at[2]+Math.sin(a)*age*4],1+age*1.6,'#3a3633',.5*(1-age/2.5))}}
 function crashCar(c,speed,face=1){if(!c||c.wreck||!c.crash)return;const driven=G.car===c,f=turn([0,0,1],c.yaw+c.h),dir=face<0?-1:1;
  const vel=face?[f[0]*dir*speed,c.fly?c.vy:0,f[2]*dir*speed]:[f[0]*c.v,-speed,f[2]*c.v];
  c.wreck=14;c.boom=clock;c.v=c.vy=0;c.remote=0;c.saved=c.home.map(({q})=>({q,hidden:q.hidden}));c.soft=softBody(c,vel);c.wreck=20;
- for(const part of c.soft.parts){part.q.hidden=true;part.mesh=null}
+ /* hide the real parts too: a wing is simulated as a copy of its part */
+ for(const{q}of c.home)q.hidden=true;for(const part of c.soft.parts){part.q.hidden=true;part.mesh=null}
+ if(driven&&c.soft.parts.some(p=>p.wing))chat('','The wings are on fire! Get out before it blows.');
  if(Math.hypot(G.p.x-c.x,G.p.z-c.z)<45)G.shake={t:clock,k:Math.min(.8,speed/80)};
  if(!driven)return;const p=G.p;G.crashOut={i:G.cars.indexOf(c),v:Math.round(speed),n:Date.now(),face,at:clock};
  /* it hurts, but it never kills you or throws you out */
  p.hp=Math.max(Math.min(p.hp,5),p.hp-Math.min(60,speed*.6));p.hurtAt=clock;$('hurt').style.opacity=.45;setTimeout(()=>$('hurt').style.opacity=0,160);chat('','CRASH!')}
 function wreckStep(c,dt,gas,steer){const s=c.soft,driven=G.car===c;
+ if((c.fly==='plane'||c.fly==='jet')&&!c.blown&&clock-c.boom>=FUSE){blowUp(c);return}
+ if(c.blown){for(const b of s.shards)fall(b,dt);if((c.wreck-=dt)<=0)resetCar(c);return}
  s.drive=driven&&!c.fly?{gas:Math.abs(gas)>.15?gas:0,steer,top:c.sp}:null;if(s.drive&&(s.drive.gas||steer))s.still=0;
  if(s.still<1.5){s.hit=0;softStep(s,dt);s.dirty=true;
   /* glass and neon crack first, then fall apart into pieces that keep the speed they had */
@@ -1112,9 +1141,18 @@ function wreckStep(c,dt,gas,steer){const s=c.soft,driven=G.car===c;
  if(c.y<-60){const was=driven;resetCar(c);if(was)die();return}
  if(driven||c.remote>clock)c.wreck=20;else if((c.wreck-=dt)<=0)resetCar(c)}
 /* someone else is driving a wreck: carry our copy of it to where theirs is */
-function shiftWreck(c,d){const s=c.soft,F=frameOf(s),at=F.at(s.seat),to=[d[1],d[2],d[3]].map(v=>Math.max(-600,Math.min(600,v)));if(!to.every(Number.isFinite))return;
+function shiftWreck(c,d){const s=c.soft;if(c.blown)return;const F=frameOf(s),at=F.at(s.seat),to=[d[1],d[2],d[3]].map(v=>Math.max(-600,Math.min(600,v)));if(!to.every(Number.isFinite))return;
  const turnBy=c.yaw+d[4]-Math.atan2(F.z[0],F.z[2]),cs=Math.cos(turnBy),sn=Math.sin(turnBy);if(Math.hypot(...add3(to,at,-1))<.3&&Math.abs(Math.atan2(sn,cs))<.05)return;
  for(const n of s.nodes){if(n.out)continue;const x=n.p[0]-at[0],z=n.p[2]-at[2];n.p=[to[0]+x*cs+z*sn,n.p[1]+to[1]-at[1],to[2]-x*sn+z*cs];n.o=[...n.p]}s.dirty=true}
+/* a tongue of flame: see-through blobs that narrow as they rise */
+const flame=(p,d,c)=>{view.puff(p,d*.55,c,.85);view.puff([p[0],p[1]+d*.6,p[2]],d*.32,c,.7)};
+function drawWingFire(c){const s=c.soft,age=clock-c.boom;
+ if(age<FUSE)for(const part of s.parts){if(!part.wing||part.gone)continue;const count=Math.max(5,Math.min(14,Math.round(Math.max(...part.q.d)*1.6))),grow=Math.min(1,.35+age/3);
+  /* the paint chars as it burns */
+  part.base??=part.q.c;part.q.c='#'+rgb(part.base).map(v=>Math.round(v*255*(1-.75*Math.min(1,age/8))).toString(16).padStart(2,'0')).join('');
+  for(let i=0;i<count;i++){const p=s.nodes[part.ids[Math.floor((i+.5)*part.ids.length/count)]].p,lick=(clock*2.6+i*.37)%1,d=(2.5-lick*1.7)*grow*(.85+Math.random()*.3);
+   flame([p[0]+rnd(.4),p[1]+.3+lick*3.2*grow,p[2]+rnd(.4)],d,lick<.3?'#fff3a0':lick<.65?'#ff9a1f':'#e0341b')}}
+}
 function fall(b,dt){const q=b.q,v=b.v,half=.08;if(b.rest)return;v[1]-=60*dt;q.p=add3(q.p,v,dt);q.r=q.r.map((r,i)=>r+b.spin[i]*dt);
  const down=castSolid([q.p[0],q.p[1]+3,q.p[2]],[0,-1,0]);if(down&&down.t>0&&down.t-3<half){q.p[1]+=half-(down.t-3);v[1]=0;v[0]*=.8;v[2]*=.8;b.spin=b.spin.map(x=>x*.6);if(Math.hypot(v[0],v[2])<.6){b.rest=true;q.r=[0,q.r[1],0]}}
  if(q.p[1]<-80)b.rest=true;reshape(q)}
@@ -1130,7 +1168,8 @@ function drawCrash(){for(const c of G.cars||[]){const s=c.soft;if(!c.wreck||!s)c
    if(!part.mesh||s.dirty){const k=skin(s,part);part.mesh=view.soft(part.mesh,k.p,k.n)}view.bent(part.mesh,part.q);
    if(part.cracks)for(const[from,to,side,ax]of part.cracks){const a=inPart(s,part,from),b=inPart(s,part,to),mid=inPart(s,part,[.5,.5,.5]),m=add3(a,b,1).map(v=>v/2),d=add3(b,a,-1),len=Math.hypot(...d);if(len<.05)continue;
      const out=add3(m,mid,-1),l=Math.hypot(...out)||1,at=add3(m,out,.06/l);view.part({s:'box',c:'#ffffff',smooth:true,p:at,d:[.06,.06,len],r:[-Math.asin(d[1]/len)*180/Math.PI,Math.atan2(d[0],d[2])*180/Math.PI,0]})}}
-  s.dirty=false;for(const b of s.shards||[])view.part(b.q);}}
+  s.dirty=false;for(const b of s.shards||[])view.part(b.q);
+  if(c.blown)drawBlast(c);else if(c.fly)drawWingFire(c);}}
 function driveCar(c,dt,gas,steer){if(c.wreck)return wreckStep(c,dt,gas,steer);if(c.remote>clock)return;if(c.fly)return flyCar(c,dt,gas,steer);
  const driven=G.car===c,old=[c.x,c.y,c.z,c.h];c.boost=Math.max(0,c.boost-dt);
  const target=driven?gas*c.sp*(gas<0?.4:1)*(c.boost?1.6:1):0;c.v+=Math.max(-45*dt,Math.min(45*dt,target-c.v));
